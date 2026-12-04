@@ -1,556 +1,356 @@
-/* Full-height application shell: the toolbar takes what it needs and the preview takes the rest. */
-html,
-body {
-    height: 100%;
-    margin: 0;
+/*
+ * NeoCMS administration styles: a light shell with one blue accent, keeping the website preview the focus.
+ *
+ * Every colour, radius and shadow comes from the --neo-* tokens below; change a token rather than a rule.
+ * The preview's own editor cues (hover outline, block toolbar) are injected by cms.js into the page and use
+ * the same accent values. The login page has its own small stylesheet (login.css) with matching colours.
+ *
+ * Sections: tokens, shell, top bar, buttons, dialogue chrome, forms, content editor, tools launcher, tables,
+ * badges and tiles, pages dialogue, media, scans, other dialogues, snackbar, responsive.
+ */
+:root {
+    /* Surfaces and borders. */
+    --neo-bg: #f6f7f9;              /* app background, behind the preview */
+    --neo-surface: #fff;            /* bars, dialogues, cards */
+    --neo-subtle: #f9fafb;          /* table headers, stat tiles, hover */
+    --neo-border: #e5e7eb;
+    --neo-border-strong: #d1d5db;   /* inputs and buttons */
+    --neo-border-hover: #9ca3af;
+
+    /* Text. */
+    --neo-text: #111827;            /* headings, primary text */
+    --neo-text-2: #374151;          /* body text */
+    --neo-muted: #6b7280;           /* hints, metadata */
+
+    /* Accent (matches the logo) and status colours, each with a soft background tint. */
+    --neo-accent: #2563eb;
+    --neo-accent-hover: #1d4ed8;
+    --neo-accent-soft: #eff6ff;
+    --neo-success: #15803d;
+    --neo-success-soft: #ecfdf3;
+    --neo-warning: #b45309;
+    --neo-warning-soft: #fffbeb;
+    --neo-danger: #b91c1c;
+    --neo-danger-soft: #fef2f2;
+    --neo-danger-border: #fca5a5;
+
+    /* Shape, depth and type. */
+    --neo-radius: 8px;
+    --neo-radius-lg: 12px;
+    --neo-shadow: 0 1px 2px rgba(16, 24, 40, .06);      /* resting cards and bars */
+    --neo-shadow-md: 0 6px 18px rgba(16, 24, 40, .1);   /* hovered cards */
+    --neo-shadow-lg: 0 20px 50px rgba(16, 24, 40, .18); /* dialogues and the snackbar */
+    --neo-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
-body {
-    min-height: 100vh;
-}
+/* Full-height shell: the top bar takes what it needs and the preview takes the rest. */
+html, body { height: 100%; margin: 0; }
+body { min-height: 100vh; font: 14px/1.45 var(--neo-font); color: var(--neo-text); background: var(--neo-bg); }
+.pageContainer { display: flex; flex-flow: column; height: 100%; min-height: 100vh; width: 100%; min-width: 0; }
 
-.pageContainer {
-    display: flex;
-    flex-flow: column;
-    height: 100%;
-    min-height: 100vh;
-    width: 100%;
-    min-width: 0;
-}
-
-/* Dark, wrapping administration toolbar shared by wide and narrow screens. */
-.pageContainer .controls {
-    flex: 0 0 auto;
-    min-height: 60px;
-    position: relative;
-    background-color: #1a1d20;
-    border-bottom: 1px solid #1a1a1a;
-    -webkit-box-shadow: 0 10px 13px -7px #000000, -1px -1px 15px 5px rgba(0, 0, 0, 0);
-    box-shadow: 0 10px 13px -7px #000000, -1px -1px 15px 5px rgba(0, 0, 0, 0);
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: "logo url user" "logo url buttons";
-    align-items: center;
-    gap: 6px 16px;
-    padding: 10px 16px;
-    box-sizing: border-box;
-    width: 100%;
-    min-width: 0;
-}
-
-/* Same-origin preview iframe; JavaScript narrows its width for responsive previews. */
+/* JavaScript narrows the frame for device previews; the grey shell shows around it. */
 .pageContainer .frame {
-    flex: 1 1 auto;
-    display: block;
-    width: 100%;
-    height: 100%;
-    min-width: 0;
-    min-height: 0;
-    border: 0;
+    flex: 1 1 auto; display: block; width: 100%; height: 100%; min-width: 0; min-height: 0;
+    border: 0; background: #fff; transition: width .2s ease;
 }
 
-/* Product mark remains a fixed size while neighbouring controls wrap around it. */
-.controls .logo {
-    background-image: url("../img/logo.png");
-    width: 60px;
-    height: 60px;
-    display: block;
-    grid-area: logo;
-    background-size: contain;
-    background-repeat: no-repeat;
-    background-position: center;
+/* ---------- Top bar ---------- */
+.controls {
+    flex: 0 0 auto; background: var(--neo-surface); border-bottom: 1px solid var(--neo-border);
+    box-shadow: var(--neo-shadow); position: relative; z-index: 2;
 }
+.bar-row { display: flex; align-items: center; gap: 12px; padding: 0 16px; min-width: 0; }
+.bar-main { min-height: 56px; }
+.bar-nav { min-height: 44px; border-top: 1px solid var(--neo-border); }
 
-/* Top right: user and Log out; the menu buttons sit directly beneath them. */
-.controls .buttonContainer {
-    grid-area: buttons;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 7px 12px;
+/* The logo is a button that returns the preview to the welcome page. */
+.brand {
+    display: flex; align-items: center; gap: 8px; flex: none; padding: 4px 6px; margin-left: -6px;
+    border: 0; border-radius: var(--neo-radius); background: none; cursor: pointer;
+    font: 700 16px var(--neo-font); letter-spacing: -.01em; color: var(--neo-text);
 }
+.brand:hover { background: var(--neo-bg); }
+.brand .logo { width: 28px; height: 28px; background: url("../img/logo.png") center / contain no-repeat; }
+.bar-divider { width: 1px; height: 24px; background: var(--neo-border); flex: none; }
 
-.toolbar-row {
-    display: flex;
-    gap: 7px;
-    margin: 0;
+/* Current page and its state; cms.js updateUrl() fills #urlbox. The plain pill means Live. */
+#urlbox { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 auto; color: var(--neo-text-2); }
+#urlbox .page-path { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+#urlbox .page-hint { color: var(--neo-muted); }
+.status-pill {
+    display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 3px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; background: var(--neo-success-soft); color: var(--neo-success);
 }
+.status-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.status-pill.is-draft { background: var(--neo-warning-soft); color: var(--neo-warning); }
+.status-pill.is-unsaved { background: var(--neo-danger-soft); color: var(--neo-danger); }
 
-
-/* Shared toolbar button treatment, including keyboard focus and destructive emphasis. */
-.headerButton {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 38px;
-    padding: 8px 14px;
-    font-family: -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif;
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 1.2;
-    border-radius: 6px;
-    border: none;
-    white-space: nowrap;
-    cursor: pointer;
-
-    background: #6E6D70;
-    box-shadow: 0px 0.5px 1px rgba(0, 0, 0, 0.1), inset 0px 0.5px 0.5px rgba(255, 255, 255, 0.5), 0px 0px 0px 0.5px rgba(0, 0, 0, 0.12);
-    color: #DFDEDF;
-    user-select: none;
-    -webkit-user-select: none;
-    touch-action: manipulation;
+/* Device preview as a segmented control. */
+.segmented { display: inline-flex; padding: 3px; gap: 2px; background: var(--neo-bg); border: 1px solid var(--neo-border); border-radius: var(--neo-radius); flex: none; }
+.segmented .viewport-button {
+    display: grid; place-items: center; width: 34px; height: 30px; padding: 0; border: 0; border-radius: 6px;
+    background: transparent; color: var(--neo-muted); cursor: pointer;
 }
+.segmented .viewport-button:hover { color: var(--neo-text); }
+.segmented .viewport-button.active { background: var(--neo-surface); color: var(--neo-accent); box-shadow: var(--neo-shadow); }
 
-.headerButton:focus {
-    box-shadow: inset 0px 0.8px 0px -0.25px rgba(255, 255, 255, 0.2), 0px 0.5px 1px rgba(0, 0, 0, 0.1), 0px 0px 0px 3.5px rgba(58, 108, 217, 0.5);
-    outline: 0;
+/* Save draft, Schedule, Publish; cms.js enables them only when there is something to act on. */
+.page-actions { display: flex; gap: 8px; flex: none; }
+
+/* Section navigation. */
+.nav-tabs { display: flex; gap: 2px; flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.nav-tab {
+    padding: 7px 12px; border: 0; border-radius: 6px; background: transparent; color: var(--neo-text-2);
+    font: 500 14px var(--neo-font); white-space: nowrap; cursor: pointer;
 }
+.nav-tab:hover { background: var(--neo-bg); color: var(--neo-text); }
 
-.headerButton:hover {
-    filter: brightness(1.08);
+/* Signed-in user. */
+.loggedInDetails { display: flex; align-items: center; gap: 10px; flex: none; color: var(--neo-text-2); font-size: 13px; }
+.avatar {
+    display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+    background: var(--neo-accent-soft); color: var(--neo-accent); font-size: 12px; font-weight: 700;
 }
+.user-role { color: var(--neo-muted); text-transform: capitalize; }
+.link-button { border: 0; padding: 0; background: none; color: var(--neo-accent); font: inherit; cursor: pointer; }
+.link-button:hover { text-decoration: underline; }
+.warning-chip { padding: 2px 8px; border-radius: 999px; background: var(--neo-danger-soft); color: var(--neo-danger); font-size: 12px; font-weight: 600; }
 
-/* Current page path and unpublished-state label. */
-.controls #urlbox {
-    grid-area: url;
-    min-width: 0;
-    text-align: left;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 1.1rem;
-    line-height: 1.3;
-    color: #dee2e6;
+/* ---------- Buttons ----------
+ * One secondary style for top-bar .btn buttons and every button inside a dialogue. The dialogue selector skips
+ * TinyMCE (tox-*), jQuery UI (ui-*) and the link-style .page-open buttons, and :where() keeps its specificity
+ * low so the primary and danger variants below override it. */
+.btn,
+.ui-dialog .ui-dialog-content :where(button:not([class*="tox"]):not([class*="ui-"]):not(.page-open)) {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 6px 12px; border: 1px solid var(--neo-border-strong); border-radius: var(--neo-radius);
+    background: var(--neo-surface); color: var(--neo-text-2); font: 500 13px/1.3 var(--neo-font);
+    cursor: pointer; transition: background .12s, border-color .12s;
 }
-
-.controls #urlbox div {
-    display: inline-block;
-    margin-left: 10px;
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    vertical-align: bottom;
-    white-space: nowrap;
+.btn:hover:not(:disabled),
+.ui-dialog .ui-dialog-content :where(button:not([class*="tox"]):not([class*="ui-"]):not(.page-open)):hover {
+    background: var(--neo-subtle); border-color: var(--neo-border-hover);
 }
+/* Top-bar buttons are a step larger than dialogue buttons. */
+.btn { padding: 8px 14px; font-size: 14px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
 
-/* Compact account, role, logout, and operational-warning area. */
-.controls .loggedInDetails {
-    grid-area: user;
-    justify-self: end;
-    color: #dee2e6;
-    text-align: right;
-    font-size: 0.9rem;
-    line-height: 1.4;
+/* Primary (filled blue): the main action of the top bar, a dialogue, or the editor, and the selected media tab. */
+.btn-primary,
+.ui-dialog .ui-dialog-content button[type="submit"],
+.ui-dialog .ui-dialog-content .step-next,
+.ui-dialog .ui-dialog-content #siteScanApply,
+.ui-dialog .ui-dialog-content .publish-now,
+.ui-dialog .ui-dialog-content .media-tab[aria-selected="true"] {
+    background: var(--neo-accent); border-color: var(--neo-accent); color: #fff; font-weight: 600;
 }
+.btn-primary:hover:not(:disabled),
+.ui-dialog .ui-dialog-content button[type="submit"]:hover,
+.ui-dialog .ui-dialog-content .step-next:hover,
+.ui-dialog .ui-dialog-content #siteScanApply:hover,
+.ui-dialog .ui-dialog-content .publish-now:hover,
+.ui-dialog .ui-dialog-content .media-tab[aria-selected="true"]:hover { background: var(--neo-accent-hover); border-color: var(--neo-accent-hover); }
 
-/* Name and Log out share one line. */
-.controls .loggedInDetails br:first-of-type { display: none; }
-.controls .loggedInDetails .link-button { margin-left: 10px; }
+/* Destructive row actions (Delete, Discard): red text, red tint on hover. */
+.ui-dialog .ui-dialog-content button.danger-text { color: var(--neo-danger); }
+.ui-dialog .ui-dialog-content button.danger-text:hover { background: var(--neo-danger-soft); border-color: var(--neo-danger-border); }
 
-.link-button {
-    border: 0;
-    padding: 0;
-    color: #9ecbff;
-    background: transparent;
-    cursor: pointer;
+/* One visible keyboard focus ring everywhere. An outline rather than a box-shadow, so components that set
+ * their own shadow (the active device button, cards) cannot hide it. */
+:where(button, input, select, textarea, a, [tabindex]):focus-visible { outline: 2px solid var(--neo-accent); outline-offset: 2px; }
+
+/* ---------- Dialogue chrome (jQuery UI) ----------
+ * Overrides the stock jQuery UI base theme loaded before this file; the selectors match its specificity. */
+.ui-widget, .ui-widget input, .ui-widget select, .ui-widget textarea, .ui-widget button { font-family: var(--neo-font); }
+/* The theme sets opacity .3 on a grey overlay; the dim now comes from the colour's alpha instead. */
+.ui-widget-overlay { background: rgba(15, 23, 42, .45); opacity: 1; backdrop-filter: blur(2px); }
+.ui-dialog.ui-widget.ui-widget-content {
+    padding: 0; border: 1px solid var(--neo-border); border-radius: var(--neo-radius-lg);
+    box-shadow: var(--neo-shadow-lg); background: var(--neo-surface); color: var(--neo-text); overflow: hidden;
 }
-
-/* Legacy list support retained for installations with locally customised toolbar markup. */
-.controls .buttonContainer ul {
-    list-style-type: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
+.ui-dialog .ui-dialog-titlebar {
+    padding: 14px 20px; border: 0; border-bottom: 1px solid var(--neo-border); border-radius: 0;
+    background: var(--neo-surface); color: var(--neo-text);
 }
-
-.controls .buttonContainer li {
-    display: block;
+.ui-dialog .ui-dialog-title { font-size: 16px; font-weight: 650; }
+.ui-dialog .ui-dialog-titlebar-close {
+    right: 14px; width: 32px; height: 32px; margin-top: -16px; padding: 0;
+    border: 0; border-radius: var(--neo-radius); background: transparent;
 }
+.ui-dialog .ui-dialog-titlebar-close:hover { background: var(--neo-bg); }
+/* The 16px theme icon is absolutely centred in the larger close button. */
+.ui-dialog .ui-dialog-titlebar-close .ui-icon { margin: -8px 0 0 -8px; opacity: .6; }
+.ui-dialog .ui-dialog-content { padding: 18px 20px 20px; font-size: 14px; color: var(--neo-text-2); }
 
-/* New-page dialogue: template selection followed by the destination filename. */
-
-#newPageDialog {
-    display: none;
+/* ---------- Forms ----------
+ * Most tool dialogues carry .cms-dialog; the Pages dialogue does not, so its search and wizard inputs are listed. */
+.cms-dialog label { display: block; margin: 12px 0; font-weight: 600; color: var(--neo-text); }
+#pageSearch,
+.cms-dialog input[type="text"], .cms-dialog input[type="email"], .cms-dialog input[type="password"],
+.cms-dialog input[type="url"], .cms-dialog input[type="datetime-local"], .cms-dialog select, .cms-dialog textarea,
+#newPageForm input[type="text"] {
+    display: block; width: 100%; margin-top: 6px; padding: 9px 11px; box-sizing: border-box;
+    border: 1px solid var(--neo-border-strong); border-radius: var(--neo-radius); background: var(--neo-surface);
+    color: var(--neo-text); font: 400 14px var(--neo-font);
 }
+:where(.cms-dialog, #fileListDialog) :is(input, select, textarea):focus { border-color: var(--neo-accent); }
+#pageSearch { margin: 0 0 12px; }
+#newPageForm input[type="text"] { margin-bottom: 8px; }
+#newPageForm label { display: block; font-weight: 600; }
+.cms-dialog input[readonly] { background: var(--neo-bg); color: var(--neo-muted); }
+.scan-note { color: var(--neo-muted); font-size: 13px; font-weight: 400; }
+.dialog-section { margin: 20px 0 8px; font-size: 13px; font-weight: 650; color: var(--neo-text); text-transform: uppercase; letter-spacing: .04em; }
+/* Identifiers such as the menu key are case-sensitive, so show them as stored. */
+.dialog-section code { text-transform: none; letter-spacing: 0; }
 
-.newpage-content {
-    padding: 20px;
-    background-color: #fefefe;
-    border: 1px solid #888;
-    width: 400px;
-    margin: auto;
+/* ---------- Content editor ---------- */
+.editor-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+/* Cancel sits apart on the left, away from Save Draft, Schedule Publish and Publish Now. */
+#editModal .editor-actions #closeEditorBtn { margin-right: auto; order: -1; border-color: transparent; color: var(--neo-muted); }
+
+/* ---------- Tools launcher: each tool is a card with a title and a <small> description ---------- */
+.tool-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.ui-dialog .ui-dialog-content .tool-grid button {
+    display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 4px; padding: 14px 16px; text-align: left;
+    border-color: var(--neo-border); border-radius: var(--neo-radius-lg); font-size: 14px; font-weight: 600; color: var(--neo-text);
 }
+.ui-dialog .ui-dialog-content .tool-grid button:hover { border-color: var(--neo-accent); background: var(--neo-accent-soft); }
+.tool-grid button small { font-size: 12px; font-weight: 400; color: var(--neo-muted); }
 
-.newpage-content form {
-    display: flex;
-    flex-direction: column;
-}
-
-.newpage-content label {
-    margin-bottom: 10px;
-}
-
-.newpage-content input[type="text"] {
-    margin-bottom: 20px;
-    padding: 5px;
-}
-
-#newPageForm label {
-    display: block;
-}
-
-/* Page-picker dialogue and searchable action rows. */
-
-#fileListDialog {
-    display: none;
-}
-
-#pageSearch {
-    width: 100%;
-    padding: 9px;
-    margin-bottom: 12px;
-    box-sizing: border-box;
-}
-
-.cms-dialog label {
-    display: block;
-    margin: 12px 0;
-    font-weight: 600;
-}
-
-/* Consistent form controls across SEO, scheduling, shared-content, and menu dialogues. */
-.cms-dialog input[type="text"],
-.cms-dialog input[type="email"],
-.cms-dialog input[type="password"],
-.cms-dialog select,
-.cms-dialog input[type="url"],
-.cms-dialog input[type="datetime-local"],
-.cms-dialog textarea {
-    display: block;
-    width: 100%;
-    margin-top: 5px;
-    padding: 8px;
-    box-sizing: border-box;
-    font-weight: normal;
-}
-
-/* Content-editor actions sit beneath TinyMCE now that no Bootstrap modal is required. */
-.editor-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 12px;
-}
-
-/* Light, regular-weight buttons; Publish Now is the only filled one, in green. */
-#editModal .editor-actions button {
-    padding: 6px 14px;
-    border: 1px solid #c9cfd8;
-    border-radius: 4px;
-    background: #fff;
-    color: #374151;
-    font-size: 13px;
-    font-weight: 400;
-    cursor: pointer;
-}
-
-#editModal .editor-actions button:hover {
-    background: #f3f5f8;
-}
-
-#editModal .editor-actions #saveBtn {
-    border-color: #9db8d8;
-    color: #2f5a8a;
-}
-
-#editModal .editor-actions #saveBtn:hover {
-    background: #eaf1fb;
-}
-
-#editModal .editor-actions .publish-now {
-    background: #2e7d4f;
-    border-color: #2e7d4f;
-    color: #fff;
-}
-
-#editModal .editor-actions .publish-now:hover {
-    background: #256a42;
-}
-
-/* Tool launcher expands to available width without requiring a row of tiny buttons. */
-.tool-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 12px;
-}
-
-.tool-grid button,
-.cms-dialog button,
-#fileList button {
-    padding: 7px 10px;
-    cursor: pointer;
-}
-
-/* Media cards keep previews useful while accommodating long generated filenames. */
-.media-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 14px;
-    max-height: 65vh;
-    overflow: auto;
-}
-
-.media-card {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    padding: 10px;
-    border: 1px solid #ccc;
-    overflow: hidden;
-}
-
-.media-card img {
-    width: 100%;
-    height: 130px;
-    object-fit: contain;
-    background: #eee;
-    cursor: pointer;
-}
-
-/* Reusable rows serve revisions, schedules, activity, shared blocks, and menus. */
-.list-row {
-    display: block;
-    width: 100%;
-    margin: 5px 0;
-    padding: 8px;
-    border-bottom: 1px solid #ddd;
-    text-align: left;
-    box-sizing: border-box;
-}
-
-/* Findings use a restrained warning treatment; no flashing sirens are required. */
-.issue {
-    margin: 7px 0;
-    padding: 9px;
-    border-left: 4px solid #b52b3a;
-    background: #fff0f1;
-}
-
-/* Semantic status colours shared by checks and destructive actions. */
-.success-text {
-    color: #18733c;
-    font-weight: 600;
-}
-
-.danger-text {
-    color: #a51d2d;
-}
-
-.redText {
-    color: #ff4d4d;
-}
-
-/* At medium widths the buttons take their own row under the user block; the path stays beside the logo. */
-@media (max-width: 1100px) {
-    .pageContainer .controls {
-        grid-template-areas: "logo url user" "buttons buttons buttons";
-    }
-}
-
-/* On small screens controls stack into touch-friendly full-width rows; the user block stays top right. */
-@media (max-width: 760px) {
-    .pageContainer .controls {
-        grid-template-columns: auto minmax(0, 1fr);
-        grid-template-areas: "logo user" "url url" "buttons buttons";
-        padding: 12px;
-    }
-
-    .controls .logo {
-        width: 48px;
-        height: 48px;
-    }
-
-    .toolbar-row {
-        flex: 1 1 100%;
-        flex-wrap: wrap;
-    }
-
-    .controls #urlbox {
-        text-align: left;
-    }
-    .controls .buttonContainer ul {
-        gap: 8px;
-    }
-
-    .controls .buttonContainer li,
-    .controls .buttonContainer .headerButton {
-        width: 100%;
-    }
-
-    .controls #urlbox div {
-        display: block;
-        margin-left: 0;
-        margin-top: 4px;
-    }
-}
-
-/* Site scan dialogue: selectable page rows and the option group. */
-#siteScanOptions { border: 1px solid #ccc; margin: 12px 0; padding: 8px 12px; }
-#siteScanOptions label { display: block; margin: 4px 0; }
-#siteScanPages { max-height: 40vh; overflow: auto; }
-.scan-row { display: block; cursor: pointer; }
-.scan-note { color: #555; font-size: 0.9em; }
-
-/* Image dialogue: thumbnail picker and address fields. */
-#imagePicker img { cursor: pointer; }
-#imageForm label { display: block; margin: 8px 0; }
-#imageForm input[type="text"] { display: block; width: 100%; box-sizing: border-box; }
-/* Page picker: full-width table with a document icon, draft badge, and per-row actions. */
-.filelist-content { padding: 4px 0 0; }
-.table-wrap { max-height: 60vh; overflow: auto; border: 1px solid #dfe3ea; border-radius: 8px; }
+/* ---------- Tables (pages, dashboard, scans) ---------- */
+.table-wrap { max-height: 60vh; overflow: auto; border: 1px solid var(--neo-border); border-radius: var(--neo-radius); }
 .data-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .data-table th {
-    position: sticky; top: 0; z-index: 1; text-align: left; padding: 10px 14px;
-    background: #f3f5f8; color: #4b5563; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em;
-    border-bottom: 1px solid #dfe3ea;
+    position: sticky; top: 0; z-index: 1; padding: 10px 14px; text-align: left; background: var(--neo-subtle);
+    color: var(--neo-muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
+    border-bottom: 1px solid var(--neo-border);
 }
-.data-table td { padding: 10px 14px; border-bottom: 1px solid #edf0f4; vertical-align: middle; }
+.data-table td { padding: 10px 14px; border-bottom: 1px solid var(--neo-border); vertical-align: middle; }
 .data-table tbody tr:last-child td { border-bottom: 0; }
-.data-table tbody tr:nth-child(even) { background: #fafbfc; }
 .page-row { cursor: pointer; }
-.page-row:hover { background: #eaf1fb !important; }
+.page-row:hover { background: var(--neo-accent-soft); }
 .page-cell { white-space: nowrap; }
-.doc-icon { vertical-align: middle; margin-right: 8px; color: #4a7bb7; flex: none; }
-.data-table .page-open { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: #1f2937; cursor: pointer; text-align: left; }
-.data-table .page-open:hover, .data-table .page-open:focus { color: #2563a8; text-decoration: underline; }
-.page-title { color: #4b5563; }
-.page-date { color: #6b7280; white-space: nowrap; }
+.doc-icon { vertical-align: middle; margin-right: 8px; color: var(--neo-accent); flex: none; }
+.data-table .page-open { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--neo-text); cursor: pointer; text-align: left; }
+.data-table .page-open:hover, .data-table .page-open:focus-visible { color: var(--neo-accent); text-decoration: underline; }
+.data-table .page-cell strong { font-weight: 600; color: var(--neo-text); }
+.page-title { color: var(--neo-text-2); }
+.page-date { color: var(--neo-muted); white-space: nowrap; }
+/* Secondary line under a page name, indented to line up with the name past its document icon. */
+.page-sub { display: block; margin: 2px 0 0 26px; font-size: 12px; color: var(--neo-muted); white-space: normal; }
 .row-actions { white-space: nowrap; text-align: right; }
-.row-actions button, .row-button { margin-left: 4px; padding: 4px 9px; font-size: 12px; cursor: pointer; }
-.badge-draft {
-    margin-left: 10px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
-    background: #fff3d6; color: #8a5a00; border: 1px solid #f0d58a;
-}
-.badge-locked { background: #fde2e1; color: #8a1f1f; border-color: #f3b4b2; }
+.row-actions button, .row-button { margin-left: 4px; }
+.check-cell { width: 34px; text-align: center; }
+/* On narrow screens the page list keeps only the name and actions. */
 @media (max-width: 700px) { #fileList .page-title, #fileList th:nth-child(2), #fileList .page-date, #fileList th:nth-child(3) { display: none; } }
 
-/* Site scan progress bar and file count. */
-#siteScanProgress { margin: 0 0 12px; }
-#scanProgressBar { width: 100%; height: 16px; accent-color: #4a7bb7; }
-#scanProgressText { margin-top: 4px; font-size: 13px; color: #4b5563; }
+/* Badges: draft (amber), pending schedule (blue), locked or failed (red). */
+.badge-draft, .badge-pending, .badge-failed {
+    margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    background: var(--neo-warning-soft); color: var(--neo-warning);
+}
+.badge-locked, .badge-failed { background: var(--neo-danger-soft); color: var(--neo-danger); }
+.badge-pending { background: var(--neo-accent-soft); color: var(--neo-accent); }
 
+/* Stat tiles, empty states and findings. */
+.stat-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 16px; }
+.stat { flex: 1 1 120px; padding: 12px 14px; background: var(--neo-subtle); border: 1px solid var(--neo-border); border-radius: var(--neo-radius); font-size: 13px; color: var(--neo-muted); }
+.stat strong { display: block; font-size: 22px; line-height: 1.2; color: var(--neo-text); }
+.empty-state { padding: 20px; text-align: center; color: var(--neo-muted); background: var(--neo-subtle); border: 1px dashed var(--neo-border-strong); border-radius: var(--neo-radius); }
+.issue { margin: 8px 0; padding: 10px 12px; border-left: 3px solid var(--neo-danger); border-radius: 6px; background: var(--neo-danger-soft); }
+.success-text { color: var(--neo-success); font-weight: 600; }
+.danger-text { color: var(--neo-danger); }
+.important-note, .cms-dialog .scan-note.important-note { color: var(--neo-danger); font-weight: 600; }
 
-/* Shared polish for dialogue content: stat tiles, section headings, empty states, badges. */
-.stat-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 14px; }
-.stat { padding: 10px 14px; background: #f3f5f8; border: 1px solid #dfe3ea; border-radius: 8px; font-size: 13px; color: #4b5563; }
-.stat strong { font-size: 18px; color: #1f2937; margin-right: 2px; }
-.dialog-section { margin: 18px 0 8px; font-size: 14px; color: #374151; }
-.empty-state { padding: 18px; text-align: center; color: #6b7280; background: #fafbfc; border: 1px dashed #dfe3ea; border-radius: 8px; }
-.page-sub { display: block; margin: 2px 0 0 26px; font-size: 12px; font-weight: 400; color: #6b7280; white-space: normal; }
-.check-cell { width: 34px; text-align: center; }
-.data-table .page-cell strong { font-weight: 600; color: #1f2937; }
-.badge-pending, .badge-failed { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
-.badge-pending { background: #e7f0fb; color: #1e5a99; border: 1px solid #bcd3ee; }
-.badge-failed { background: #fdeaec; color: #a51d2d; border: 1px solid #f0b8bf; }
-.issue { border-radius: 6px; }
+/* ---------- Pages dialogue and new-page wizard ---------- */
+#newPageSection { margin-top: 24px; padding-top: 4px; border-top: 1px solid var(--neo-border); }
+#newPageForm { display: flex; flex-direction: column; }
+#newPageForm section[hidden] { display: none; }
+.step-indicator { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--neo-accent); text-transform: uppercase; letter-spacing: .04em; }
+.step-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+#radioList, #menuChoice { display: block; margin-bottom: 14px; }
+#radioList .table-wrap, #menuChoice .table-wrap { max-height: 46vh; }
 
-/* New-page templates as selectable rows. */
-#radioList { display: grid; gap: 8px; margin-bottom: 14px; }
-.template-option { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #dfe3ea; border-radius: 8px; cursor: pointer; }
-.template-option:hover { background: #f3f7fc; }
-.template-option:has(input:checked) { border-color: #4a7bb7; background: #eaf1fb; }
-.template-option .doc-icon { margin: 0; }
+/* ---------- Media ---------- */
+.media-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
+.media-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; max-height: 65vh; overflow: auto; padding: 2px; }
+.media-card {
+    display: flex; flex-direction: column; gap: 8px; padding: 10px; overflow: hidden;
+    background: var(--neo-surface); border: 1px solid var(--neo-border); border-radius: var(--neo-radius-lg);
+    box-shadow: var(--neo-shadow); transition: box-shadow .15s, border-color .15s;
+}
+.media-card:hover { border-color: var(--neo-border-strong); box-shadow: var(--neo-shadow-md); }
+.media-card img { width: 100%; height: 130px; object-fit: contain; background: var(--neo-bg); border-radius: var(--neo-radius); cursor: pointer; }
+.media-card strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--neo-text); }
+.media-card small { color: var(--neo-muted); }
+.media-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Icon placeholder for documents, video and audio; .scan-thumb shrinks it for Media scan rows. */
+.media-thumb {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 130px;
+    background: var(--neo-bg); border-radius: var(--neo-radius); color: var(--neo-accent); font-size: 12px; font-weight: 600;
+}
+.media-thumb svg { width: 40px; height: 40px; }
+.scan-thumb { width: 36px; height: 36px; object-fit: cover; border-radius: 6px; }
+.scan-thumb.media-thumb { gap: 2px; font-size: 8px; }
+.scan-thumb.media-thumb svg { width: 16px; height: 16px; }
+#mediaUploadReport:empty { display: none; }
+#imagePicker img { cursor: pointer; }
 
-/* Media library cards. */
-.media-card { border-radius: 10px; border-color: #dfe3ea; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); transition: box-shadow 0.15s; }
-.media-card:hover { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); }
-.media-card img { border-radius: 6px; }
-.media-card strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
-.media-card small { color: #6b7280; }
+/* ---------- Site and media scans ---------- */
+#siteScanOptions { margin: 14px 0; padding: 10px 14px; border: 1px solid var(--neo-border); border-radius: var(--neo-radius); }
+#siteScanOptions legend { padding: 0 6px; font-weight: 600; color: var(--neo-text); }
+#siteScanOptions label { margin: 6px 0; font-weight: 400; }
+#siteScanPages { max-height: 40vh; overflow: auto; }
+#siteScanProgress, #mediaScanProgress { margin: 0 0 14px; }
+#scanProgressBar, #mediaScanProgressBar { width: 100%; height: 8px; accent-color: var(--neo-accent); }
+#scanProgressText, #mediaScanProgressText { margin-top: 4px; font-size: 13px; color: var(--neo-muted); }
 
-/* Snackbar: bottom-centre toast for success and error messages. */
+/* ---------- Other dialogues ---------- */
+#sharedList, #menuList { margin-bottom: 16px; }
+#usersDialog form { margin-bottom: 8px; }
+/* The invitation link shares its line with the Copy link button. */
+#usersDialog #inviteLink { display: inline-block; width: calc(100% - 110px); }
+
+/* ---------- Snackbar: bottom-centre result message, shown by showMessage() in cms.js ---------- */
 #message-bar {
     position: fixed; left: 50%; bottom: 28px; z-index: 100000;
     display: flex; align-items: center; gap: 12px;
     min-width: 280px; max-width: min(560px, calc(100vw - 32px)); box-sizing: border-box;
-    padding: 12px 10px 12px 14px; background: #fff; color: #1f2937;
-    border-left: 5px solid #18733c; border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
-    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
-    opacity: 0; transform: translate(-50%, 24px); pointer-events: none;
-    transition: opacity 0.2s ease, transform 0.2s ease;
+    padding: 12px 10px 12px 14px; background: var(--neo-surface); color: var(--neo-text);
+    border: 1px solid var(--neo-border); border-radius: var(--neo-radius-lg); box-shadow: var(--neo-shadow-lg);
+    font: 14px/1.4 var(--neo-font);
+    opacity: 0; transform: translate(-50%, 24px); pointer-events: none; transition: opacity .2s ease, transform .2s ease;
 }
 #message-bar[hidden] { display: none; }
 #message-bar.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
-#message-bar.is-error { border-left-color: #a51d2d; }
-.snack-icon { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #18733c; color: #fff; font-size: 14px; font-weight: 700; }
-#message-bar.is-error .snack-icon { background: #a51d2d; }
+.snack-icon { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--neo-success); color: #fff; font-size: 14px; font-weight: 700; }
+#message-bar.is-error .snack-icon { background: var(--neo-danger); }
 #message-bar.is-success .snack-icon::before { content: "\2713"; }
 #message-bar.is-error .snack-icon::before { content: "!"; }
 .snack-text { flex: 1; word-break: break-word; }
-.snack-close { flex: none; border: 0; background: none; padding: 0 6px; font-size: 22px; line-height: 1; color: #6b7280; cursor: pointer; }
-.snack-close:hover { color: #111827; }
-@media (prefers-reduced-motion: reduce) { #message-bar { transition: none; } }
+.snack-close { flex: none; border: 0; background: none; padding: 0 6px; font-size: 22px; line-height: 1; color: var(--neo-muted); cursor: pointer; }
+.snack-close:hover { color: var(--neo-text); }
 
-/* New-page dialogue: fill the dialogue instead of sitting in a bordered box inside it. */
-.newpage-content { padding: 0; background: none; border: 0; width: auto; }
-#newPageForm > label[for="filename"] { margin: 4px 0 6px; font-weight: 600; }
-#newPageForm input[type="text"] { width: 100%; box-sizing: border-box; padding: 9px; margin-bottom: 16px; border: 1px solid #c9cfd8; border-radius: 6px; }
-/* Dialogue buttons use the small row-button metrics; primary actions are filled blue. */
-.ui-dialog .ui-dialog-content :where(button:not([class*="tox"]):not([class*="ui-"]):not(.page-open)) {
-    padding: 4px 9px; font-family: inherit; font-size: 12px; font-weight: 400; color: #374151;
-    background: #fff; border: 1px solid #c9cfd8; border-radius: 4px; cursor: pointer;
+/* ---------- Responsive ---------- */
+/* Medium: the page path and status take their own line under the logo and actions. */
+@media (max-width: 1100px) {
+    .bar-main { flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
+    #urlbox { order: 5; flex-basis: 100%; }
+    .bar-main .bar-divider { display: none; }
+    .page-actions { margin-left: auto; }
 }
-.ui-dialog .ui-dialog-content :where(button:not([class*="tox"]):not([class*="ui-"]):not(.page-open)):hover { background: #f3f5f8; }
-.ui-dialog .ui-dialog-content button.danger-text { color: #a51d2d; }
-.ui-dialog .ui-dialog-content button[type="submit"], .ui-dialog .ui-dialog-content .step-next, .ui-dialog .ui-dialog-content #siteScanApply {
-    border-color: #3b6ea5; background: #3b6ea5; color: #fff; font-weight: 600;
+/* Small: tabs get a full row, the user shrinks to the avatar, and controls become 44px touch targets. */
+@media (max-width: 760px) {
+    .bar-nav { flex-wrap: wrap; padding-top: 6px; padding-bottom: 6px; }
+    .nav-tabs { flex-basis: 100%; order: 2; }
+    .loggedInDetails { margin-left: auto; }
+    .user-name, .user-role { display: none; }
+    .btn, .nav-tab, .segmented .viewport-button { min-height: 44px; }
+    .page-actions { flex-basis: 100%; }
+    .page-actions .btn { flex: 1; }
 }
-.ui-dialog .ui-dialog-content button[type="submit"]:hover, .ui-dialog .ui-dialog-content .step-next:hover, .ui-dialog .ui-dialog-content #siteScanApply:hover { background: #2f5a8a; }
-#fileList .row-actions button { padding: 4px 9px; font-size: 12px; }
-/* Action buttons (editor Save/Schedule/Publish, dialogue Save/Next/Apply) are a step larger than row buttons. */
-#editModal .editor-actions button, .ui-dialog .ui-dialog-content button[type="submit"], .ui-dialog .ui-dialog-content .step-next, .ui-dialog .ui-dialog-content .step-back, .ui-dialog .ui-dialog-content #siteScanApply { padding: 6px 14px; font-size: 13px; }
-#sharedList, #menuList { margin-bottom: 16px; }
-
-/* Device-preview buttons are icon-only; the active one is highlighted. */
-.viewport-button {
-    min-width: 42px;
-    padding: 8px 10px;
+/* Honour the operating system's reduced-motion setting. */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; }
 }
-
-.viewport-button.active {
-    outline: 2px solid rgba(255, 255, 255, 0.85);
-    outline-offset: -3px;
-}
-
-/* New-page wizard. */
-.step-indicator { margin: 0 0 4px; font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: .04em; }
-.step-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
-#menuChoice { display: grid; gap: 8px; }
-#newPageForm section[hidden] { display: none; }
-
-/* Wizard lists reuse the page-table look. */
-#radioList, #menuChoice { display: block; margin-bottom: 14px; }
-#radioList .table-wrap, #menuChoice .table-wrap { max-height: 46vh; overflow: auto; }
-
-/* Users dialogue. */
-#usersDialog form { margin-bottom: 8px; }
-#usersDialog #inviteLink { width: calc(100% - 100px); box-sizing: border-box; padding: 6px; }
-
-/* Important administrator recommendations (for example the data directory notice). */
-.important-note, .cms-dialog .scan-note.important-note { color: #b3141f; font-weight: 600; }
-
-/* Media library: upload, category tabs, and file cards. */
-.media-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 10px; }
-.media-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-.media-tab[aria-selected="true"] { background: #3b6ea5 !important; border-color: #3b6ea5 !important; color: #fff !important; }
-.media-thumb { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 130px; background: #eef2f5; color: #4a7bb7; font-weight: 600; font-size: 12px; }
-.media-thumb svg { width: 40px; height: 40px; }
-.media-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-#mediaUploadReport:empty { display: none; }
-
-/* New page wizard sits under the page list in the Pages dialogue. */
-#newPageSection { margin-top: 22px; padding-top: 6px; border-top: 1px solid #d4dde4; }

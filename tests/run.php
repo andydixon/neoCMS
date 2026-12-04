@@ -400,6 +400,23 @@ try {
     unlink($root . '/scan-a.html');
     unlink($root . '/scan-b.html');
 
+    // Media scan: per-page usage is a straight regex match, the same one mediaUsageCounts() and
+    // analyseSitePagesAction() already use - no real uploaded file is needed to test it.
+    file_put_contents($root . '/media-scan-a.html', '<!DOCTYPE html><html><body><main class="cms-content">'
+        . '<img src="/uploads/test-aaaaaaaa.jpg"></main></body></html>');
+    file_put_contents($root . '/media-scan-b.html', '<!DOCTYPE html><html><body><main class="cms-content">'
+        . 'No media here.</main></body></html>');
+    $analysis = $request('analyzeMediaUsage', ['uris' => json_encode(['/media-scan-a.html', '/media-scan-b.html'])]);
+    $byMediaUri = array_column($analysis['pages'], null, 'uri');
+    assertTrue($byMediaUri['/media-scan-a.html']['uploads'] === ['test-aaaaaaaa.jpg'], 'Used upload was not reported on its page');
+    assertTrue($byMediaUri['/media-scan-b.html']['uploads'] === [], 'A page with no media reported a false positive');
+    assertTrue(isset($asRole('publisher', 'listMediaScan', [])['error']), 'A non-administrator could run listMediaScan');
+    assertTrue(isset($asRole('publisher', 'analyzeMediaUsage', ['uris' => json_encode(['/media-scan-a.html'])])['error']), 'A non-administrator could run analyzeMediaUsage');
+    $mediaListing = $request('listMediaScan');
+    assertTrue(in_array('/media-scan-a.html', $mediaListing['pages'], true), 'listMediaScan did not include a fixture page');
+    unlink($root . '/media-scan-a.html');
+    unlink($root . '/media-scan-b.html');
+
     // Navigation detection seeds the menus store, tags the nav in place, and later saves keep its attributes.
     $navPage = fn(string $cur) => '<!doctype html><html><head><title>T</title></head><body><header><nav class="site-nav" aria-label="Main"><ul><li><a href="a.html"' . ($cur === 'a' ? ' aria-current="page"' : '') . '>A</a></li><li><a href="b.html"' . ($cur === 'b' ? ' aria-current="page"' : '') . '>B</a></li></ul></nav></header><main><p>' . str_repeat('word ', 20) . '</p></main></body></html>';
     file_put_contents($root . '/nav-a.html', $navPage('a'));

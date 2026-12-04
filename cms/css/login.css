@@ -1,81 +1,94 @@
-/* Standalone login palette kept deliberately separate from the administration application. */
+/*
+ * Login and set-password page: a centred card in the same light palette as the administration shell.
+ * The tokens repeat the values of the matching --neo-* tokens in editor.css; keep the two in step.
+ */
+:root {
+    --neo-bg: #f6f7f9;
+    --neo-surface: #fff;
+    --neo-border: #e5e7eb;
+    --neo-border-strong: #d1d5db;
+    --neo-text: #111827;
+    --neo-text-2: #374151;
+    --neo-muted: #6b7280;
+    --neo-accent: #2563eb;
+    --neo-accent-hover: #1d4ed8;
+    --neo-accent-soft: #eff6ff;
+    --neo-danger: #b91c1c;
+    --neo-danger-soft: #fef2f2;
+    --neo-radius: 8px;
+}
+
+/* A faint blue glow at the top of the page, behind the card. */
 body {
-    font-family: Arial, sans-serif;
-    background-color: #111519;
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--neo-text);
+    background: radial-gradient(circle at 50% 0%, var(--neo-accent-soft) 0, var(--neo-bg) 55%);
 }
 
-/* Centred credential card with enough contrast to survive a late-night publishing session. */
 .login-container {
-    width: 350px;
-    margin: 100px auto;
-    padding: 40px;
-    background-color: #212529;
-    border-radius: 8px;
-    box-shadow: 0 4px 10px rgb(0, 0, 0);
+    width: min(380px, calc(100vw - 32px));
+    box-sizing: border-box;
+    margin: 32px 0;
+    padding: 36px 32px 28px;
+    background: var(--neo-surface);
+    border: 1px solid var(--neo-border);
+    border-radius: 16px;
+    box-shadow: 0 20px 50px rgba(16, 24, 40, .1);
 }
 
-/* Form typography and labels follow the same light-on-dark visual hierarchy. */
-.login-container h2 {
-    text-align: center;
-    margin-bottom: 30px;
-    color: #dee2e6;
-}
+.logo { display: block; width: 56px; height: auto; margin: 0 auto 8px; }
 
-.login-container label {
-    display: block;
-    margin-bottom: 8px;
-    color: #dee2e6;
-}
+.login-container h2 { margin: 0 0 24px; text-align: center; font-size: 20px; font-weight: 650; }
 
-/* Inputs use border-box so their declared width includes padding and borders. */
+/* Form fields: labels above full-width inputs. */
+.login-container label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; color: var(--neo-text-2); }
+
 .login-container input[type="text"],
 .login-container input[type="password"] {
     width: 100%;
-    padding: 12px;
-    margin-bottom: 20px;
-    border: 1px solid #1a1a1a;
-    border-radius: 4px;
     box-sizing: border-box;
-    background: #2b3035;
-    color: #dee2e6;
+    margin-bottom: 16px;
+    padding: 11px 12px;
+    border: 1px solid var(--neo-border-strong);
+    border-radius: var(--neo-radius);
+    background: var(--neo-surface);
+    color: var(--neo-text);
+    font: inherit;
 }
 
-/* The single primary action spans the card and receives a clear hover state. */
+.login-container input:focus { outline: none; border-color: var(--neo-accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, .25); }
+
+/* The single primary action spans the card. */
 .login-container button {
     width: 100%;
-    padding: 12px;
-    background-color: #0066cc;
-    border: none;
-    border-radius: 4px;
-    color: #ffffff;
-    font-size: 16px;
+    margin-top: 4px;
+    padding: 11px;
+    border: 0;
+    border-radius: var(--neo-radius);
+    background: var(--neo-accent);
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
     cursor: pointer;
 }
 
-.login-container button:hover {
-    background-color: #005bb5;
-}
+.login-container button:hover { background: var(--neo-accent-hover); }
+.login-container button:focus-visible { outline: 2px solid var(--neo-accent); outline-offset: 2px; }
 
-/* Authentication failures remain visible without exposing sensitive detail. */
+/* Failures stay visible without exposing sensitive detail. */
 .error-message {
-    color: #ff4d4d;
-    margin-bottom: 20px;
+    margin-bottom: 18px;
+    padding: 10px 12px;
+    border-radius: var(--neo-radius);
+    background: var(--neo-danger-soft);
+    color: var(--neo-danger);
+    font-size: 14px;
     text-align: center;
 }
 
-/* Brand artwork centres independently of its source image dimensions. */
-.logo {
-    display: block;
-    margin: auto;
-}
-
-/* Low-contrast project credit: present, but not competing with the login form. */
-.shamelessPlug {
-    margin: 12px 0 -30px 0;
-    padding: 0;
-    display: block;
-    text-align: center;
-    color: #111519;
-    font-size: 0.8em;
-
-}
+/* Quiet project credit, still readable (WCAG AA contrast). */
+.shamelessPlug { margin: 20px 0 0; text-align: center; color: var(--neo-muted); font-size: 12px; }
