@@ -24,7 +24,8 @@ Further technical documentation:
   you want to make editable, and you’re all set.
 * Consistent Layouts: NeoCMS supports page templates to keep your layouts neat and uniform across all pages.
 * Drafts and Publishing: Clicking Save in the editor keeps the change as a private draft without touching the public page.
-  Editors can then publish immediately or schedule a publication.
+  Editors can then publish immediately or schedule a publication, from the editor or from the Save draft, Schedule, and
+  Publish buttons in the top bar. The top bar shows whether the open page is Live, has a Draft saved, or has Unsaved changes.
 * Revision History: Every changed or deleted page receives a timestamped filesystem snapshot that editors can restore, and
   deleted pages can be recovered from the Dashboard.
 * Page Management: Search, duplicate, rename, and delete editable HTML pages, including pages in subdirectories. The New page section of the Pages dialogue is a
@@ -83,7 +84,7 @@ Tracked defaults live in `cms/config.php`. Deployment credentials and overrides 
 | `uploads` | array | Configures the per-file size limit (all media types), image dimension, file-count, and aggregate-storage limits. |
 | `audit` | boolean | Enables daily activity logs under `cms/logs/`. |
 | `skipWelcomePage` | boolean | Opens the public root instead of the built-in guide after login. |
-| `showFullUrl` | boolean | Displays the current page path in the toolbar. |
+| `showFullUrl` | boolean | Displays the current page path next to its status in the top bar. |
 | `editableClass` | string | Selects the single CSS class used to identify editable regions. |
 
 `dataDirectory` is the absolute path of the folder holding accounts (`users.json`), drafts, revisions, schedules, and menus. It
@@ -335,10 +336,12 @@ The server timezone controls PHP date handling; the browser converts the selecte
    creating a revision, or **Schedule Publish** when publication should occur later. **Cancel** discards unapplied edits.
 4. Check revisions, accessibility findings, SEO metadata, shared content, and menus through the relevant toolbar dialogues.
 
-The top bar shows the current page path on the left; your name and Log out are at the top right, with the toolbar buttons
-(Dashboard, Pages, Media, SEO, Navigation Menus, Tools) and the desktop/tablet/mobile preview icons beneath. Tools holds
-Revision history, Accessibility check, Shared content, Site scan, and Users. Dialogue buttons share one style: small
-secondary buttons for row actions, larger buttons for actions (Save, Next, Apply), and blue for the primary action.
+The top bar has two rows. The first shows the open page and its status (Live, Draft saved, Unsaved changes), the
+desktop/tablet/mobile preview switch, and Save draft, Schedule, and Publish. The second holds the sections (Dashboard, Pages,
+Media, SEO, Navigation Menus, Tools) with your name and Log out on the right. Editable areas outline in blue on hover, and the NeoCMS logo returns to the welcome page, whose
+shortcuts open Pages, Media, the Dashboard, Users and (for administrators) Navigation Menus, Site scan and Media scan. Tools
+holds Revision history, Accessibility check, Shared content, Site scan, Media scan, and Users. Buttons share one style, with
+blue for the primary action.
 
 Save Draft in the content editor (and Apply in the image and SEO dialogues) stores the change as a private draft. It never writes
 the public file, which only changes on Publish. This is intentional and prevents an innocent wording change from making an

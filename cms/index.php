@@ -28,6 +28,8 @@ SecurityHeaders::html(true, isset($config['security']['cookieSecure']) ? (bool) 
 <html lang="en-gb">
 <head>
     <title>NeoCMS</title>
+    <!-- Without this, tablets render the shell as a zoomed-out 980px desktop page and the responsive layout never applies. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
     <meta name="neo-base-path" content="<?php echo htmlspecialchars($config['basePath'], ENT_QUOTES, 'UTF-8'); ?>">
     <meta name="neo-editable-class" content="<?php echo htmlspecialchars($editableClass, ENT_QUOTES, 'UTF-8'); ?>">
@@ -35,7 +37,7 @@ SecurityHeaders::html(true, isset($config['security']['cookieSecure']) ? (bool) 
     <script src="https://code.jquery.com/ui/1.14.2/jquery-ui.min.js" integrity="sha384-tBcEcHGtNy7/Mx08+YxuvQ6v6s0N2jgehtFiT+bLtGwTj/txXtB/L5GqXfggm5sS" crossorigin="anonymous"></script>
     <script src="<?php echo htmlspecialchars($config['basePath'], ENT_QUOTES, 'UTF-8'); ?>/cms/tinymce/tinymce.min.js"></script>
     <link rel="stylesheet" href="https://code.jquery.com/ui/1.14.2/themes/base/jquery-ui.css" integrity="sha384-pUvA/6DQjteMxpaV6uGxZ1QuYrFLJgrLMvBWf06VcJIg6ky/Y5m3UZJlrv11V1I+" crossorigin="anonymous">
-    <link rel="stylesheet" href="<?php echo htmlspecialchars($config['basePath'], ENT_QUOTES, 'UTF-8'); ?>/cms/css/editor.css">
+    <link rel="stylesheet" href="<?php echo htmlspecialchars($config['basePath'], ENT_QUOTES, 'UTF-8'); ?>/cms/css/editor.css?v=<?php echo filemtime(__DIR__ . "/css/editor.css"); ?>">
 </head>
 <body data-role="<?php echo htmlspecialchars($authentication->getRole(), ENT_QUOTES, 'UTF-8'); ?>">
 <!-- Status messages sit outside the flex layout so they may overlay the full viewport. -->
@@ -45,38 +47,51 @@ SecurityHeaders::html(true, isset($config['security']['cookieSecure']) ? (bool) 
     <button type="button" class="snack-close" aria-label="Dismiss message">&times;</button>
 </div>
 <div class="pageContainer">
-    <div class="controls">
-        <div class="logo"></div>
-        <?php if ($config['showFullUrl']) {?>
-        <div id="urlbox"></div>
-        <?php } ?>
-        <!-- Primary content tools and publication controls are grouped into two wrapping rows. -->
-        <div class="buttonContainer">
-            <div class="toolbar-row">
-                <button class="headerButton" id="dashboardButton">Dashboard</button>
-                <button class="headerButton" id="selectPage">Pages</button>
-                <button class="headerButton" id="mediaButton">Media</button>
-                <button class="headerButton" id="seoButton">SEO</button>
-                <button class="headerButton manage-only" id="menusButton">Navigation Menus</button>
-                <button class="headerButton" id="moreButton">Tools</button>
+    <?php
+    $profile = \NeoCMS\UserStore::fromConfig($config)->profile($authentication->getLoggedInUser());
+    $displayName = $profile['name'] !== '' ? $profile['name'] : $authentication->getLoggedInUser();
+    // Up to two initials for the avatar, e.g. "Geoff Moore" -> "GM".
+    preg_match_all('/\b\p{L}/u', $displayName, $initialMatches);
+    $initials = mb_strtoupper(implode('', array_slice($initialMatches[0], 0, 2)) ?: mb_substr($displayName, 0, 1));
+    ?>
+    <header class="controls">
+        <!-- Row 1: which page is open, its state, the device preview, and the page-level save and publish actions. -->
+        <div class="bar-row bar-main">
+            <button type="button" class="brand" id="homeButton" title="Back to the welcome page"><span class="logo" aria-hidden="true"></span>NeoCMS</button>
+            <span class="bar-divider" aria-hidden="true"></span>
+            <div id="urlbox" data-show-path="<?php echo $config['showFullUrl'] ? '1' : '0'; ?>" aria-live="polite"></div>
+            <div class="segmented" role="group" aria-label="Preview size">
+                <button class="viewport-button active" data-width="100%" title="Desktop view" aria-label="Desktop view" aria-pressed="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="1.5"/><path d="M8 20.5h8M12 16.5v4"/></svg></button>
+                <button class="viewport-button" data-width="768px" title="Tablet view" aria-label="Tablet view" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M11 18.5h2"/></svg></button>
+                <button class="viewport-button" data-width="390px" title="Mobile view" aria-label="Mobile view" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg></button>
             </div>
-            <div class="toolbar-row publish-controls">
-                <button class="headerButton viewport-button active" data-width="100%" title="Desktop view" aria-label="Desktop view" aria-pressed="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="1.5"/><path d="M8 20.5h8M12 16.5v4"/></svg></button>
-                <button class="headerButton viewport-button" data-width="768px" title="Tablet view" aria-label="Tablet view" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M11 18.5h2"/></svg></button>
-                <button class="headerButton viewport-button" data-width="390px" title="Mobile view" aria-label="Mobile view" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg></button>
+            <div class="page-actions">
+                <button type="button" class="btn" id="topSave" disabled title="Keep your changes as a private draft">Save draft</button>
+                <button type="button" class="btn publish-only" id="topSchedule" disabled title="Publish this page automatically at a time you choose">Schedule</button>
+                <button type="button" class="btn btn-primary publish-only" id="topPublish" disabled title="Replace the live page now; a revision of the old page is kept">Publish</button>
             </div>
         </div>
-        <div class="loggedInDetails">
-            <span id="whoami"><?php $profile = \NeoCMS\UserStore::fromConfig($config)->profile($authentication->getLoggedInUser()); echo htmlspecialchars($profile['name'] !== '' ? $profile['name'] : $authentication->getLoggedInUser(), ENT_QUOTES, 'UTF-8'); ?></span>
-            (<?php echo htmlspecialchars($authentication->getRole(), ENT_QUOTES, 'UTF-8'); ?>)<br/>
-            <button id="logoutButton" class="link-button">Log out</button><br/>
-            <?php
-            if (!is_writable("logs/")) {
-                echo "<span class='redText'>Make /cms/logs/ writable.</span>";
-            }
-            ?>
-        </div>
-    </div>
+        <!-- Row 2: sections of the CMS and the signed-in user. -->
+        <nav class="bar-row bar-nav" aria-label="NeoCMS sections">
+            <div class="nav-tabs">
+                <button class="nav-tab" id="dashboardButton">Dashboard</button>
+                <button class="nav-tab" id="selectPage">Pages</button>
+                <button class="nav-tab" id="mediaButton">Media</button>
+                <button class="nav-tab" id="seoButton">SEO</button>
+                <button class="nav-tab manage-only" id="menusButton">Navigation Menus</button>
+                <button class="nav-tab" id="moreButton">Tools</button>
+            </div>
+            <div class="loggedInDetails">
+                <?php if (!is_writable("logs/")) { ?>
+                <span class="warning-chip" title="Audit logs cannot be written">Make /cms/logs/ writable</span>
+                <?php } ?>
+                <span class="avatar" aria-hidden="true"><?php echo htmlspecialchars($initials, ENT_QUOTES, 'UTF-8'); ?></span>
+                <span class="user-name" id="whoami"><?php echo htmlspecialchars($displayName, ENT_QUOTES, 'UTF-8'); ?></span>
+                <span class="user-role"><?php echo htmlspecialchars($authentication->getRole(), ENT_QUOTES, 'UTF-8'); ?></span>
+                <button id="logoutButton" class="link-button">Log out</button>
+            </div>
+        </nav>
+    </header>
     <iframe id="frameContainer" src="<?php echo $config['skipWelcomePage'] ? htmlspecialchars($config['basePath'], ENT_QUOTES, 'UTF-8') . "/" : "welcome.html"; ?>"
             class="frame" sandbox="allow-same-origin"></iframe>
 </div>
@@ -146,12 +161,12 @@ SecurityHeaders::html(true, isset($config['security']['cookieSecure']) ? (bool) 
 <!-- Secondary authoring and site-wide management tools. -->
 <div id="toolsDialog" class="cms-dialog" title="Tools">
     <div class="tool-grid">
-        <button id="revisionsButton">Revision history</button>
-        <button id="accessibilityButton">Accessibility check</button>
-        <button id="sharedButton" class="manage-only">Shared content</button>
-        <button id="siteScanButton" class="manage-only">Site scan</button>
-        <button id="mediaScanButton" class="manage-only">Media scan</button>
-        <button id="usersButton">Users</button>
+        <button id="revisionsButton">Revision history<small>See and restore earlier versions of this page</small></button>
+        <button id="accessibilityButton">Accessibility check<small>Find missing alt text, empty links and more</small></button>
+        <button id="sharedButton" class="manage-only">Shared content<small>Update a block on every page at once</small></button>
+        <button id="siteScanButton" class="manage-only">Site scan<small>Analyse pages and make them editable</small></button>
+        <button id="mediaScanButton" class="manage-only">Media scan<small>See where each uploaded file is used</small></button>
+        <button id="usersButton">Users<small>Your account, roles and user accounts</small></button>
     </div>
 </div>
 
@@ -304,7 +319,7 @@ SecurityHeaders::html(true, isset($config['security']['cookieSecure']) ? (bool) 
     </form>
 </div>
 
-<script src="<?php echo htmlspecialchars($config['basePath'], ENT_QUOTES, 'UTF-8'); ?>/cms/js/cms.js"></script>
+<script src="<?php echo htmlspecialchars($config['basePath'], ENT_QUOTES, 'UTF-8'); ?>/cms/js/cms.js?v=<?php echo filemtime(__DIR__ . "/js/cms.js"); ?>"></script>
 
 </body>
 </html>

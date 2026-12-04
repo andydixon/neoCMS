@@ -39,6 +39,8 @@
     const csrfToken = $('meta[name="csrf-token"]').attr('content') || '';
     const editableClass = $('meta[name="neo-editable-class"]').attr('content') || 'editable';
     const editableSelector = '.' + editableClass;
+    // Toolbar buttons the welcome guide's data-neo-open shortcuts may trigger; anything else is ignored.
+    const WELCOME_SHORTCUTS = ['selectPage', 'mediaButton', 'dashboardButton', 'usersButton', 'menusButton', 'siteScanButton', 'mediaScanButton'];
     // A styled box standing in for a photo: role="img" on something other than an <img> or <svg>.
     const placeholderSelector = '[role="img"]:not(img):not(svg):not([aria-hidden="true"])';
     // URL prefix of the site root (empty at a domain root, "/neocms" for http://localhost/neocms/).
@@ -50,6 +52,8 @@
         bindToolbar();
         loadDashboard(false);
         $('#frameContainer').on('load', initialiseFrame);
+        // The welcome page may finish loading before this handler exists, so draw the empty-state bar now.
+        updateUrl();
 
         // Browsers display their own standard warning text for beforeunload events.
         window.addEventListener('beforeunload', function (event) {
@@ -99,6 +103,12 @@
 
     /** Connect toolbar controls and forms to their workflow handlers. */
     function bindToolbar() {
+        // The logo returns the preview to the welcome guide, with the same unsaved-change protection as page links.
+        $('#homeButton').on('click', function () {
+            if (dirty && !window.confirm('Leave this page and discard unpublished changes?')) return;
+            dirty = false;
+            $('#frameContainer').attr('src', 'welcome.html');
+        });
         $('#dashboardButton').on('click', function () { loadDashboard(true); });
         $('#selectPage').on('click', openPages);
         $('#mediaButton').on('click', function () { openMedia(); });
@@ -127,6 +137,11 @@
         $('#pageSearch').on('input', filterPages);
         $('#logoutButton').on('click', logout);
         $('#closeEditorBtn').on('click', function () { $('#editModal').dialog('close'); });
+        // Page-level actions in the top bar reuse the same workflows as the editor's buttons. saveDraft() is wrapped so
+        // the click event is not passed in as its optional message.
+        $('#topSave').on('click', function () { saveDraft(); });
+        $('#topPublish').on('click', function () { publishPage(); });
+        $('#topSchedule').on('click', openSchedule);
         $('.viewport-button').on('click', function () {
             $('#frameContainer').css({width: $(this).data('width'), margin: '0 auto'});
             $('.viewport-button').removeClass('active').attr('aria-pressed', 'false');
@@ -179,15 +194,34 @@
                 event.preventDefault();
             }
         });
+        // Welcome-guide shortcuts: the sandboxed page cannot run scripts, so its data-neo-open buttons are handled here,
+        // and only on /cms/ pages and for whitelisted toolbar actions.
+        if (currentUri().startsWith('/cms/')) {
+            $(iframeDoc).on('click.neocms', '[data-neo-open]', function (event) {
+                event.preventDefault();
+                const target = $(this).attr('data-neo-open');
+                if (WELCOME_SHORTCUTS.includes(target)) $('#' + target).trigger('click');
+            });
+            applyWelcomePermissions();
+        }
         $(iframeDoc).on('click.neocms', '.duplicate-before, .duplicate-after', duplicateBlock);
         $(iframeDoc).on('click.neocms', '.delete-block', deleteBlock);
-        // Images marked by the site scan open the image dialogue, unless an editable region owns them.
-        // Editor-only cue that images are clickable; a removable <style> keeps it out of saved pages.
+        // Editor-only cues (clickable images, editable-region hover outline, repeatable-block toolbar). The colours match
+        // --neo-accent in editor.css. serialisePage() removes this <style>, so it never reaches drafts or published pages.
         $('<style id="neo-editor-style">').text(
-            'img[data-neo-image],' + placeholderSelector + '[data-neo-image]{cursor:pointer;outline:2px dashed #4a90d9;outline-offset:2px}'
+            'img[data-neo-image],' + placeholderSelector + '[data-neo-image]{cursor:pointer;outline:2px dashed #2563eb;outline-offset:2px}'
+            // Editable regions show a soft outline on hover so authors can see what they may change.
+            + editableSelector + '{cursor:pointer;transition:outline-color .12s;outline:2px solid transparent;outline-offset:3px}'
+            + editableSelector + ':hover{outline-color:rgba(37,99,235,.55)}'
             + editableSelector + ' img,' + editableSelector + ' ' + placeholderSelector + '{cursor:pointer}'
-            + editableSelector + ' img:hover,' + editableSelector + ' ' + placeholderSelector + ':hover{outline:2px dashed #4a90d9;outline-offset:2px}'
+            + editableSelector + ' img:hover,' + editableSelector + ' ' + placeholderSelector + ':hover{outline:2px dashed #2563eb;outline-offset:2px}'
+            // Clone and delete controls for repeatable blocks: a small floating toolbar.
+            + '.neo-dupe>.button-container{position:absolute;top:6px;right:6px;z-index:50;display:flex;gap:2px;padding:3px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;box-shadow:0 4px 12px rgba(16,24,40,.12);font:500 12px system-ui,sans-serif}'
+            + '.neo-dupe>.button-container button{margin:0;padding:4px 8px;border:0;border-radius:6px;background:transparent;color:#374151;font:inherit;cursor:pointer}'
+            + '.neo-dupe>.button-container button:hover{background:#eff6ff;color:#2563eb}'
+            + '.neo-dupe>.button-container .delete-block:hover{background:#fef2f2;color:#b91c1c}'
         ).appendTo(iframeDoc.head || iframeDoc.documentElement);
+        // Images marked by the site scan open the image dialogue, unless an editable region owns them.
         $(iframeDoc).on('click.neocms', 'img[data-neo-image], ' + placeholderSelector + '[data-neo-image]', function (event) {
             if ($(this).closest(editableSelector).length) return;
             event.preventDefault();
@@ -197,6 +231,16 @@
         addBlockControls();
         updateUrl();
         offerDraft();
+    }
+
+    /**
+     * Reveal administrator-only parts of the welcome guide (marked data-neo-manage) by toggling a class on its <html>.
+     * Called on frame load and again once the dashboard has delivered the real permissions.
+     */
+    function applyWelcomePermissions() {
+        if (iframeDoc && currentUri().startsWith('/cms/')) {
+            iframeDoc.documentElement.classList.toggle('neo-can-manage', !!permissions.manage);
+        }
     }
 
     /** The photo-placeholder box containing a click target, when it has no real image yet. */
@@ -214,7 +258,8 @@
     /** Initialise TinyMCE after the dialogue is visible and measurable. */
     function initialiseEditor() {
         tinymce.init({
-            selector: '#editor', height: 360, branding: false, promotion: false, license_key: 'gpl',
+            // 360px normally; shorter on small screens so the whole dialogue (toolbars, buttons) stays in view.
+            selector: '#editor', height: Math.max(200, Math.min(360, window.innerHeight - 260)), branding: false, promotion: false, license_key: 'gpl',
             plugins: 'preview searchreplace autolink autosave directionality code visualblocks visualchars fullscreen image link media codesample table charmap pagebreak nonbreaking anchor insertdatetime advlist lists wordcount quickbars emoticons help',
             toolbar: 'undo redo | blocks | bold italic underline | alignleft aligncenter alignright | bullist numlist | link image media neomedia table | code preview fullscreen',
             setup: function (editor) {
@@ -224,6 +269,11 @@
                 });
             },
             toolbar_mode: 'wrap',
+            // jQuery UI centred the dialogue while it held only the small textarea; TinyMCE has since made it much
+            // taller, so centre it again now its real height is known.
+            init_instance_callback: function () {
+                $('#editModal').dialog('option', 'position', {my: 'center', at: 'center', of: window});
+            },
             images_upload_handler: uploadImage,
             automatic_uploads: true,
             convert_urls: false
@@ -1438,6 +1488,7 @@
             permissions = dashboard.permissions;
             $('.publish-only').toggle(permissions.publish);
             $('.manage-only').toggle(permissions.manage);
+            applyWelcomePermissions();
             const content = $('#dashboardContent').empty();
             const draftUris = Object.keys(dashboard.drafts);
             const jobIds = Object.keys(dashboard.schedules);
@@ -1530,10 +1581,26 @@
         updateUrl();
     }
 
-    /** Display the active path and whether browser changes remain unpublished. */
+    /**
+     * Refresh the top bar for the page in the preview: its path (when showFullUrl is on), a status pill
+     * (Live, Draft saved, Unsaved changes), and which of Save draft, Schedule, and Publish are available.
+     */
     function updateUrl() {
-        $('#urlbox').empty().append($('<strong>').text(dirty ? 'Unsaved: ' : draftSaved ? 'Draft: ' : 'Editing: '), $('<span>').text(iframeDoc ? framePath : ''));
+        const box = $('#urlbox').empty();
+        // The welcome guide and other /cms/ pages are not site pages, so there is nothing to save or publish.
+        const onPage = !!iframeDoc && !currentUri().startsWith('/cms/');
+        $('#topSave').prop('disabled', !(onPage && dirty));
+        $('#topPublish, #topSchedule').prop('disabled', !(onPage && (dirty || draftSaved)));
+        if (!onPage) {
+            box.append($('<span class="page-hint">').text('Open Pages to choose a page to edit'));
+            return;
+        }
+        if (box.data('show-path')) box.append($('<span class="page-path">').attr('title', framePath).text(framePath));
+        box.append($('<span class="status-pill">')
+            .addClass(dirty ? 'is-unsaved' : draftSaved ? 'is-draft' : '')
+            .text(dirty ? 'Unsaved changes' : draftSaved ? 'Draft saved' : 'Live'));
     }
+
     /** Format a byte count compactly for media cards. */
     function formatBytes(bytes) {
         if (bytes < 1024) return bytes + ' B';

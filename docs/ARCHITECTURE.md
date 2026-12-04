@@ -178,10 +178,16 @@ account.
 
 ## Interface
 
-The administration shell is a full-height grid: logo and page path on the left, the signed-in user and Log out at the top right,
-and the toolbar buttons plus the desktop/tablet/mobile icons beneath them (wrapping to their own row below 1100px). Dialogues are
-jQuery UI dialogues built from shared helpers (`dataTable`, `rowButton`), with a snackbar for results. Row buttons are small
-secondary buttons, action buttons (Save, Next, Apply, and the editor buttons) are a step larger, and the primary action is blue.
+The administration shell is a light, full-height layout styled from CSS custom properties (`--neo-*` in `editor.css`). A two-row
+top bar holds the page path and status pill (rendered by `updateUrl()`), the device preview switch, and page-level Save draft,
+Schedule, and Publish buttons (calling the same `saveDraft()`, `openSchedule()`, and `publishPage()` as the editor), then the
+section tabs and the signed-in user. Editable-region hover outlines and the repeatable-block toolbar live in the injected
+`#neo-editor-style`, which `serialisePage()` strips. Dialogues are jQuery UI dialogues restyled in `editor.css`, built from shared
+helpers (`dataTable`, `rowButton`), with a snackbar for results.
+
+The welcome guide (`cms/welcome.html`) runs no scripts in the sandboxed preview. Its shortcut buttons carry
+`data-neo-open="<toolbar button id>"`, which `initialiseFrame()` handles only on `/cms/` pages and only for ids in
+`WELCOME_SHORTCUTS`; `applyWelcomePermissions()` adds `neo-can-manage` to its `<html>` to reveal administrator-only parts.
 
 ## Scheduled Publishing
 
