@@ -177,6 +177,20 @@ final class CMSController
         });
     }
 
+    /** Delete a published page's saved draft; the live page is untouched. Unpublished pages use discardNewPage instead. */
+    private function discardDraftAction(): void
+    {
+        $this->requirePost('draft');
+        $uri = $this->paths->normaliseUri($this->requiredPost('uri'));
+        $this->assertNotLockedForEditor($uri);
+        if ($this->pendingPage($uri) || !is_file($this->draftPath($uri))) {
+            throw new \RuntimeException('Draft not found');
+        }
+        $this->deleteDraft($uri);
+        $this->activity('Discarded draft', $uri);
+        $this->respond(['message' => 'Draft discarded. The live page is unchanged.']);
+    }
+
     /** Return the saved draft for one URI, if present. */
     private function getDraftAction(): void
     {
