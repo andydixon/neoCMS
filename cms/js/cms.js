@@ -421,6 +421,20 @@
         await saveDraft(message);
     }
 
+    /**
+     * A note for publish messages when the web server lets browsers reuse pages (Cache-Control max-age), so visitors
+     * may see the old version for a while. Checked once per session; empty when pages are not cached or the check fails.
+     */
+    function cacheNote() {
+        // shortcut: reads only max-age on the home page, not Expires or per-folder rules; widen if hosts differ.
+        cacheNote.result = cacheNote.result || fetch(basePath + '/', {method: 'HEAD', cache: 'no-store'}).then(function (response) {
+            const header = response.headers.get('cache-control') || '';
+            const age = /no-cache|no-store/i.test(header) ? 0 : parseInt((header.match(/max-age=(\d+)/i) || [])[1] || '0', 10);
+            return age > 0 ? ' Your web server lets browsers keep pages for up to ' + Math.ceil(age / 60) + ' min, so visitors (and you) may need to refresh to see this.' : '';
+        }).catch(function () { return ''; });
+        return cacheNote.result;
+    }
+
     /** Run the pre-publish accessibility prompt and publish the complete page. */
     async function publishPage() {
         if (!permissions.publish) return false;
@@ -431,7 +445,7 @@
             dirty = false;
             draftSaved = false;
             updateUrl();
-            showMessage(result.message, 'success');
+            showMessage(result.message + await cacheNote(), 'success');
             addBlockControls();
             return true;
         } catch (error) {
@@ -1503,7 +1517,10 @@
                 currentElement.html(result.html);
                 await commitEdit(result.message + ' This page was also saved as a draft.');
             } else {
-                showMessage(result.message, 'success');
+                showMessage(result.message + (result.updated_pages ? await cacheNote() : ''), 'success');
+                // The server rewrote the pages, so show the new menu in the preview (as the navigation scan does).
+                if (!dirty && result.updated_pages) document.getElementById('frameContainer').contentWindow.location.reload();
+                else if (dirty && result.updated_pages) showMessage(result.message + ' Publish or discard your unsaved edits to see the new menu here.', 'success');
             }
             openMenus();
         } catch (error) { showMessage(error.message, 'error'); }
