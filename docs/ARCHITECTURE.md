@@ -107,6 +107,15 @@ executable and markup extensions, sets `nosniff`, and serves documents with `Con
 **Media library** button opens the same dialog in pick mode and inserts an `<img>`, a document link, or a `<video>`/`<audio>`
 element by category.
 
+## Media Scan
+
+Reuses Site Scan's batching shape (`listMediaScan` lists managed uploads tagged by `MediaTypes::categoryForName()` plus
+every page URI; `analyzeMediaUsage` takes a batch of up to 100 URIs, same `uriBatch()` bound as `analyseSitePages`) and
+the same `/uploads/<name>` text match (built from `MediaTypes::nameRegex()`) as `mediaUsageCounts()`, but keyed per page instead of
+counted or flattened, so the client can build a filename → page map. Both actions require the administrator role, are
+read-only, and compute everything live on each call; nothing is persisted. The client groups the result by
+`MEDIA_CATEGORIES`, the same four-category list the Media Library tabs use.
+
 ## New Pages and Templates
 
 `newPageAction` reads the chosen template (a file in `cms/templates/` or `page:<uri>` for a page marked in `pagetemplates.json`),

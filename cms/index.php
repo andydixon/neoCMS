@@ -150,6 +150,7 @@ SecurityHeaders::html(true, isset($config['security']['cookieSecure']) ? (bool) 
         <button id="accessibilityButton">Accessibility check</button>
         <button id="sharedButton" class="manage-only">Shared content</button>
         <button id="siteScanButton" class="manage-only">Site scan</button>
+        <button id="mediaScanButton" class="manage-only">Media scan</button>
         <button id="usersButton">Users</button>
     </div>
 </div>
@@ -281,6 +282,16 @@ SecurityHeaders::html(true, isset($config['security']['cookieSecure']) ? (bool) 
     <div id="siteScanPages"></div>
     <p class="scan-note">Each changed page keeps a revision, so this can be undone from Revision history.</p>
     <button id="siteScanApply" type="button">Apply to selected pages</button>
+</div>
+
+<!-- Lists every uploaded file, grouped by type, and reports which pages use it. Administrators only. -->
+<div id="mediaScanDialog" class="cms-dialog" title="Media Scan">
+    <div id="mediaScanProgress" hidden>
+        <progress id="mediaScanProgressBar" max="100" value="0"></progress>
+        <div id="mediaScanProgressText" role="status" aria-live="polite"></div>
+    </div>
+    <div id="mediaScanSummary"></div>
+    <div id="mediaScanResults"></div>
 </div>
 
 <!-- Replace or describe an image that sits outside an editable region. -->

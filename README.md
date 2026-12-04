@@ -44,6 +44,8 @@ Further technical documentation:
   and absent page metadata before publishing.
 * Site Scan: Analyse every managed page and the media library, then make pages editable in one step. The scan
   finds content areas, images, navigation, broken local references, and missing SEO tags, and adds the markers NeoCMS needs.
+* Media Scan: List every uploaded file, grouped by type (Imagery, Documents, Video, Audio), and see whether each one is
+  used on the site and on which page(s), or whether it is unused.
 * Users and Roles: Everyone can update their display name, email address, and password in Tools > Users. Administrators can add,
   edit, invite, block, and delete accounts. Two roles, Editor and Administrator, are described on that screen.
 * Activity: The dashboard displays drafts, schedules, deleted pages, system problems, and recent activity.
@@ -267,6 +269,15 @@ missing title, description, and Open Graph tags. Tick the pages and the kinds of
 
 The scan edits page source directly rather than re-parsing it, so nothing else in a file changes, and a revision of every
 changed page is kept in Revision history.
+
+### Media Scan
+
+Administrators can open **Tools > Media scan** to list every uploaded file, grouped by category (Imagery, Documents,
+Video, Audio), and see whether each one is used on the site and, if so, on which page(s). "Used" means the same thing
+as the Media Library's usage counts: any reference to the file's `/uploads/` address found anywhere in a page's HTML
+(an `<img>`, a link, an inline background image, and so on), not only the places NeoCMS itself inserted. Usage is
+computed live each time the scan runs; nothing is stored. Unlike Site Scan, Media Scan makes no changes of its own —
+it is a read-only report to help find media that is safe to delete.
 
 ### Drafts and Revisions
 

@@ -111,6 +111,7 @@
         $('#sharedButton').on('click', openShared);
         $('#menusButton').on('click', openMenus);
         $('#siteScanButton').on('click', openSiteScan);
+        $('#mediaScanButton').on('click', openMediaScan);
         $('#usersButton').on('click', openUsers);
         bindUsers();
         $('#siteScanApply').on('click', applySiteScan);
@@ -924,6 +925,80 @@
             });
         }
         $('#siteScanApply').prop('disabled', !pending.length);
+    }
+
+    /** Show the media scan progress bar with a page count; without a total the bar is indeterminate. */
+    function showMediaScanProgress(label, done, total, current) {
+        const bar = $('#mediaScanProgressBar');
+        if (total > 0) bar.attr('max', total).val(done); else bar.removeAttr('value');
+        $('#mediaScanProgressText').text(total > 0
+            ? label + ': ' + done + ' of ' + total + ' pages (' + Math.round(done / total * 100) + '%)' + (current ? ' - ' + current : '')
+            : label + '...');
+        $('#mediaScanProgress').prop('hidden', false);
+    }
+
+    /** Open the media scan dialogue and scan the site. */
+    async function openMediaScan() {
+        $('#toolsDialog').dialog('close');
+        $('#mediaScanDialog').dialog('open');
+        await runMediaScan();
+    }
+
+    /** Analyse every page in small batches to find which managed uploads each one references. */
+    async function runMediaScan() {
+        $('#mediaScanSummary, #mediaScanResults').empty();
+        try {
+            showMediaScanProgress('Finding pages');
+            const listing = await api('listMediaScan');
+            const usedBy = {}; // filename -> [{uri, title}]
+            for (let i = 0; i < listing.pages.length; i += SCAN_BATCH) {
+                const batch = listing.pages.slice(i, i + SCAN_BATCH);
+                showMediaScanProgress('Scanning', i, listing.pages.length, batch[0]);
+                const result = await api('analyzeMediaUsage', {uris: JSON.stringify(batch)});
+                result.pages.forEach(function (page) {
+                    page.uploads.forEach(function (name) {
+                        (usedBy[name] = usedBy[name] || []).push({uri: page.uri, title: page.title});
+                    });
+                });
+            }
+            if (listing.pages.length) showMediaScanProgress('Scanned', listing.pages.length, listing.pages.length);
+            else $('#mediaScanProgressText').text('No pages found.');
+            $('#mediaScanProgress').prop('hidden', true);
+            renderMediaScan(listing.uploads, usedBy);
+        } catch (error) {
+            showMessage(error.message, 'error');
+            $('#mediaScanProgress').prop('hidden', true);
+        }
+    }
+
+    /** Group uploads by MEDIA_CATEGORIES and show, per file, whether and where it is used. */
+    function renderMediaScan(uploads, usedBy) {
+        const results = $('#mediaScanResults').empty();
+        const unusedTotal = uploads.filter(function (u) { return !usedBy[u.name]; }).length;
+        $('<p class="scan-note">').text(uploads.length + ' file(s), ' + unusedTotal + ' unused.').appendTo($('#mediaScanSummary').empty());
+        MEDIA_CATEGORIES.forEach(function (c) {
+            const items = uploads.filter(function (u) { return u.category === c[0]; });
+            if (!items.length) return;
+            $('<h3 class="dialog-section">').text(c[1] + ' (' + items.length + ')').appendTo(results);
+            const body = dataTable(results, ['', 'File', 'Used on']);
+            items.forEach(function (item) {
+                const row = $('<tr>');
+                const thumb = item.category === 'imagery'
+                    ? $('<img class="scan-thumb">').attr({src: item.url, alt: ''})
+                    : $('<div class="scan-thumb media-thumb">').append(mediaIcon(item.category), $('<span>').text(item.ext.toUpperCase()));
+                $('<td>').append(thumb).appendTo(row);
+                $('<td>').text(item.name).appendTo(row);
+                const pages = usedBy[item.name];
+                const cell = $('<td>').appendTo(row);
+                if (pages) pages.forEach(function (p, idx) {
+                    if (idx) cell.append(', ');
+                    cell.append($('<button type="button" class="page-open">').text(p.title || p.uri).attr('title', p.uri)
+                        .on('click', function () { $('#mediaScanDialog').dialog('close'); navigateTo(p.uri); }));
+                });
+                else $('<span class="scan-note">').text('Unused').appendTo(cell);
+                body.append(row);
+            });
+        });
     }
 
     /** Add the chosen markers to the ticked pages in batches, showing progress, then refresh the report. */

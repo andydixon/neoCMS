@@ -649,6 +649,46 @@ final class CMSController
         }
         return array_values(array_unique(array_map(fn($uri) => $this->paths->normaliseUri((string) $uri), $uris)));
     }
+
+    /** List every managed upload, tagged by category, for the media scan. */
+    private function listMediaScanAction(): void
+    {
+        $this->requireCapability('manage');
+        $uploads = [];
+        foreach (glob(dirname(__DIR__, 3) . '/uploads/*') ?: [] as $file) {
+            if (is_file($file) && $this->isManagedMediaName(basename($file))) {
+                $uploads[] = [
+                    'name' => basename($file), 'category' => MediaTypes::categoryForName(basename($file)),
+                    'ext' => strtolower(pathinfo($file, PATHINFO_EXTENSION)),
+                    'url' => ($this->config['basePath'] ?? '') . '/uploads/' . basename($file),
+                ];
+            }
+        }
+        $this->respond(['uploads' => $uploads, 'pages' => array_map(fn(string $path) => $this->paths->uriFor($path), $this->paths->files())]);
+    }
+
+    /** Report, for one batch of pages, which managed uploads each page references. */
+    private function analyzeMediaUsageAction(): void
+    {
+        $this->requireCapability('manage');
+        $uris = $this->uriBatch($this->requiredRequest('uris'));
+        $pages = [];
+        foreach ($uris as $uri) {
+            try {
+                $path = $this->paths->existing($uri);
+            } catch (PageNotFoundException) {
+                continue;
+            }
+            $html = (string) file_get_contents($path);
+            $used = [];
+            if (preg_match_all('#/uploads/(' . MediaTypes::nameRegex() . ')#', $html, $matches)) {
+                $used = array_values(array_unique($matches[1]));
+            }
+            $pages[] = ['uri' => $this->paths->uriFor($path), 'title' => $this->extractTitle($html), 'uploads' => $used];
+        }
+        $this->respond(['pages' => $pages]);
+    }
+
     /** Add editing markers (content regions, image markers, missing SEO tags) to the selected pages. */
     private function applySiteTaggingAction(): void
     {
