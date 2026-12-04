@@ -803,10 +803,11 @@
             const actions = $('<div class="media-actions">').appendTo(card);
             if (mediaPick) $('<button type="button">').text('Insert').addClass('media-insert').on('click', function () { item.alt = alt.val(); chooseMedia(item); }).appendTo(actions);
             else $('<button type="button">').text('Copy link').on('click', function () { copyText(location.origin + item.url); }).appendTo(actions);
-            $('<button type="button">').text('Save description').on('click', async function () {
+            // A site file (one the pages already use, not an upload) is offered for inserting only: the site owns it.
+            if (!item.site) $('<button type="button">').text('Save description').on('click', async function () {
                 try { showMessage((await api('updateMedia', {name: item.name, alt: alt.val()}, 'POST')).message, 'success'); item.alt = alt.val(); } catch (error) { showMessage(error.message, 'error'); }
             }).appendTo(actions);
-            if (permissions.manage) $('<button type="button" class="danger-text">').text('Delete').on('click', function () { deleteMedia(item); }).appendTo(actions);
+            if (permissions.manage && !item.site) $('<button type="button" class="danger-text">').text('Delete').on('click', function () { deleteMedia(item); }).appendTo(actions);
             list.append(card);
         });
     }

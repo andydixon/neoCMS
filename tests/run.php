@@ -270,6 +270,17 @@ try {
     $request('cancelSchedule', ['id' => $schedule['id']], 'POST'); // cancelling twice must not log a second event
     assertTrue(count(array_filter($request('dashboard')['activity'], fn($e) => $e['action'] === 'Cancelled scheduled publication')) === 1, 'A schedule that no longer exists was logged as cancelled');
 
+    // Media the site's pages already use is listed in place; files outside the site, in cms/, or missing are not.
+    mkdir($root . '/images'); mkdir($root . '/cms');
+    file_put_contents($root . '/images/room.jpg', 'x');
+    file_put_contents($root . '/cms/logo.png', 'x');
+    file_put_contents($outside . '/far.jpg', 'x');
+    file_put_contents($root . '/gallery.html', '<img src="images/room.jpg"><img src="/images/room.jpg?v=2"><img src="../' . basename($outside) . '/far.jpg">'
+        . '<img src="cms/logo.png"><img src="images/missing.jpg"><a href="images/room.jpg">x</a><script src="app.js"></script>');
+    $siteMedia = array_values(array_filter($request('media'), fn(array $item) => !empty($item['site'])));
+    assertTrue(count($siteMedia) === 1 && $siteMedia[0]['url'] === '/images/room.jpg' && $siteMedia[0]['uses'] === 3 && $siteMedia[0]['category'] === 'imagery', 'Site media listing is wrong: ' . json_encode($siteMedia));
+    unlink($root . '/gallery.html');
+
     // Alt-text edits and uploads are recorded too.
     $request('updateMedia', ['name' => str_repeat('a', 32) . '.png', 'alt' => 'A test image'], 'POST');
     assertTrue(in_array('Updated image alt text', array_column($request('dashboard')['activity'], 'action'), true), 'Alt text change was not recorded');

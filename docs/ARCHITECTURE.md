@@ -106,6 +106,9 @@ Files are stored under `uploads/` as `slug-8hex.ext` (one dot only) or as legacy
 executable and markup extensions, sets `nosniff`, and serves documents with `Content-Disposition: attachment`. The editor's
 **Media library** button opens the same dialog in pick mode and inserts an `<img>`, a document link, or a `<video>`/`<audio>`
 element by category.
+The `media` action also lists, in place and flagged `site`, media files the site's pages already reference (`src`, `href`,
+`poster`), resolved through `PagePaths::refFile()` so only real files inside the site root (outside `cms/` and `uploads/`) appear.
+They can be inserted but not described or deleted.
 
 ## Media Scan
 
