@@ -276,6 +276,8 @@
             },
             images_upload_handler: uploadImage,
             automatic_uploads: true,
+            // Resolve the region's relative images and links against the edited page (or its draft <base>), not /cms/.
+            document_base_url: iframeDoc.baseURI,
             convert_urls: false
         });
     }

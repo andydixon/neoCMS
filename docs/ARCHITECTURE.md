@@ -73,7 +73,8 @@ schedules, revisions, and uploads from growing without bound.
 
 The configured `editableClass` identifies editable regions. The client edits a region's inner HTML in TinyMCE, then writes
 it back to the iframe only. Drafting, scheduling, and publishing serialise a clone of the complete iframe document after
-removing temporary CMS controls.
+removing temporary CMS controls. TinyMCE's `document_base_url` is the iframe page's `baseURI`, so relative images and links in a
+region resolve against the edited page rather than `/cms/`; `convert_urls: false` keeps them unchanged on save.
 
 `neo-dupe` marks a repeatable block. `data-neo-shared="key"` marks a globally managed fragment. `data-neo-menu="name"`
 marks a `<nav>` whose list is replaced whenever its named menu changes. `data-neo-image` marks an image outside an editable
