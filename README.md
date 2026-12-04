@@ -262,8 +262,8 @@ missing title, description, and Open Graph tags. Tick the pages and the kinds of
   text-bearing `<section>` elements. Headers, navigation, footers, asides, and forms are skipped, and `<body>` is never
   tagged. Pages that already contain an editable region are left alone; pages with no safe container are reported for manual
   tagging.
-* **Images**: adds `data-neo-image` to images outside editable regions. In the editor, clicking one opens a dialogue to pick
-  a Media Library image or change its address and alternative text.
+* **Images**: adds `data-neo-image` to images outside editable regions. In the editor, clicking one opens a dialogue showing that
+  image, where **Replace image** picks or uploads a new one in the Media Library, and its address and alternative text can be edited.
 * **Navigation**: marks each `<nav>` (primary/secondary) with `data-neo-menu` and pre-fills Navigation Menus from it.
 * **SEO tags**: inserts only the missing title, description, `og:title`, `og:description`, and `og:image` tags, with values
   taken from the page. Existing tags are never changed, and canonical and robots values are reported but not invented.

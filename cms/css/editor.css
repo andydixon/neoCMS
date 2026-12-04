@@ -295,7 +295,8 @@ body { min-height: 100vh; font: 14px/1.45 var(--neo-font); color: var(--neo-text
 .scan-thumb.media-thumb { gap: 2px; font-size: 8px; }
 .scan-thumb.media-thumb svg { width: 16px; height: 16px; }
 #mediaUploadReport:empty { display: none; }
-#imagePicker img { cursor: pointer; }
+#imagePreview { display: block; max-width: 100%; max-height: 40vh; margin: 0 auto 12px; border-radius: 6px; }
+#imagePreview[hidden] { display: none; }
 
 /* ---------- Site and media scans ---------- */
 #siteScanOptions { margin: 14px 0; padding: 10px 14px; border: 1px solid var(--neo-border); border-radius: var(--neo-radius); }
