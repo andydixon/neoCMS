@@ -95,7 +95,7 @@
         $('#editModal').dialog({
             autoOpen: false,
             modal: true,
-            width: Math.min(900, window.innerWidth - 30),
+            width: Math.min(1200, window.innerWidth - 30),
             open: initialiseEditor,
             close: destroyEditor
         });
@@ -126,6 +126,8 @@
         bindUsers();
         $('#siteScanApply').on('click', applySiteScan);
         $('#imageForm').on('submit', applyImage);
+        $('#imageReplace').on('click', replaceImage);
+        $('#imageSrc').on('input', showImagePreview);
         $('#seoForm').on('submit', applySeo);
         $('#scheduleForm').on('submit', schedulePage);
         $('#sharedForm').on('submit', saveShared);
@@ -258,8 +260,8 @@
     /** Initialise TinyMCE after the dialogue is visible and measurable. */
     function initialiseEditor() {
         tinymce.init({
-            // 360px normally; shorter on small screens so the whole dialogue (toolbars, buttons) stays in view.
-            selector: '#editor', height: Math.max(200, Math.min(360, window.innerHeight - 260)), branding: false, promotion: false, license_key: 'gpl',
+            // As tall as the window allows (up to 800px) while the whole dialogue (toolbars, buttons) stays in view.
+            selector: '#editor', height: Math.max(200, Math.min(800, window.innerHeight - 260)), branding: false, promotion: false, license_key: 'gpl',
             plugins: 'preview searchreplace autolink autosave directionality code visualblocks visualchars fullscreen image link media codesample table charmap pagebreak nonbreaking anchor insertdatetime advlist lists wordcount quickbars emoticons help',
             toolbar: 'undo redo | blocks | bold italic underline | alignleft aligncenter alignright | bullist numlist | link image media neomedia table | code preview fullscreen',
             setup: function (editor) {
@@ -274,6 +276,8 @@
             init_instance_callback: function () {
                 $('#editModal').dialog('option', 'position', {my: 'center', at: 'center', of: window});
             },
+            // Display only: large photos fit the editing area; saved HTML keeps the page's own sizing.
+            content_style: 'img{max-width:100%;height:auto}',
             images_upload_handler: uploadImage,
             automatic_uploads: true,
             // Resolve the region's relative images and links against the edited page (or its draft <base>), not /cms/.
@@ -1084,16 +1088,28 @@
         // A placeholder has no image yet, so it starts empty.
         $('#imageSrc').val(image.is('img') ? image.attr('src') || '' : '');
         $('#imageAlt').val(image.is('img') ? image.attr('alt') || '' : '');
-        const picker = $('#imagePicker').empty();
-        try {
-            (await api('media')).filter(function (item) { return item.category === 'imagery'; }).forEach(function (item) {
-                $('<img>').attr({src: item.url, alt: item.alt || '', title: item.name}).on('click', function () {
-                    $('#imageSrc').val(item.url);
-                    if (!$('#imageAlt').val()) $('#imageAlt').val(item.alt || '');
-                }).appendTo(picker);
-            });
-        } catch (error) { showMessage(error.message, 'error'); }
+        showImagePreview();
         $('#imageDialog').dialog('open');
+    }
+
+    /** Preview the dialogue's address as the page would load it (relative addresses resolve against the page, not /cms/). */
+    function showImagePreview() {
+        const src = $('#imageSrc').val().trim();
+        let url = '';
+        try { url = src ? new URL(src, iframeDoc.baseURI).href : ''; } catch (error) { /* an unparsable address shows no preview */ }
+        $('#imagePreview').attr('src', url).prop('hidden', !url);
+    }
+
+    /** Swap the clicked image for one chosen (or uploaded) in the Media Library. */
+    function replaceImage() {
+        mediaCategory = 'imagery';
+        openMedia(function (item) {
+            if (item.category !== 'imagery') return showMessage('Choose an image file.', 'error');
+            $('#imageSrc').val(item.url);
+            // Keep the old description unless the library has one, so the author is not left with an empty alt.
+            if (item.alt) $('#imageAlt').val(item.alt);
+            showImagePreview();
+        });
     }
 
     /** Apply the dialogue's image address and alternative text to the preview. */

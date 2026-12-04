@@ -311,8 +311,9 @@ SecurityHeaders::html(true, isset($config['security']['cookieSecure']) ? (bool) 
 
 <!-- Replace or describe an image that sits outside an editable region. -->
 <div id="imageDialog" class="cms-dialog" title="Edit Image">
-    <div id="imagePicker" class="media-grid"></div>
+    <img id="imagePreview" class="image-preview" alt="">
     <form id="imageForm">
+        <button type="button" id="imageReplace">Replace image&hellip;</button>
         <label>Image address<input id="imageSrc" type="text" required></label>
         <label>Alternative text<input id="imageAlt" type="text"></label>
         <button type="submit">Apply image</button>
