@@ -840,6 +840,7 @@ final class CMSController
                 'original' => $metadata[basename($file)]['original'] ?? '',
             ];
         }
+        array_push($items, ...$this->siteMedia(realpath($uploadDir)));
         usort($items, fn(array $a, array $b) => strcmp($b['modified'], $a['modified']));
         $this->respond($items);
     }
@@ -1367,6 +1368,44 @@ final class CMSController
             }
         }
         return $uses;
+    }
+
+    /**
+     * Media files the site's own pages already use (for example images/room.jpg from a scanned site), listed where they are.
+     * They can be inserted but not described or deleted here, as those actions only apply to uploads.
+     */
+    private function siteMedia(string|false $uploadDir): array
+    {
+        $basePath = (string) ($this->config['basePath'] ?? '');
+        $root = realpath((string) ($this->config['siteRoot'] ?? $_SERVER['DOCUMENT_ROOT'] ?? '')) . DIRECTORY_SEPARATOR;
+        $excluded = array_filter([$root . 'cms' . DIRECTORY_SEPARATOR, $uploadDir ? $uploadDir . DIRECTORY_SEPARATOR : null]);
+        $found = [];
+        foreach ($this->paths->files() as $page) {
+            // shortcut: srcset and CSS url() references are not picked up; parse them if sites need those images listed.
+            preg_match_all('#\b(?:src|href|poster)\s*=\s*["\']([^"\']+)#i', (string) file_get_contents($page), $matches);
+            foreach ($matches[1] as $ref) {
+                $ref = html_entity_decode($ref, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                if (MediaTypes::categoryForName((string) parse_url($ref, PHP_URL_PATH)) === null) {
+                    continue;
+                }
+                $file = $this->paths->refFile($page, $ref, $basePath);
+                if (!is_string($file) || array_filter($excluded, fn(string $dir) => str_starts_with($file, $dir))) {
+                    continue;
+                }
+                $found[$file] = ($found[$file] ?? 0) + 1;
+            }
+        }
+        $items = [];
+        foreach ($found as $file => $uses) {
+            $relative = str_replace(DIRECTORY_SEPARATOR, '/', substr($file, strlen($root)));
+            $items[] = [
+                'name' => basename($file), 'url' => $basePath . '/' . $relative, 'size' => filesize($file),
+                'modified' => date(DATE_ATOM, filemtime($file)), 'alt' => '', 'uses' => $uses,
+                'category' => MediaTypes::categoryForName($file), 'ext' => strtolower(pathinfo($file, PATHINFO_EXTENSION)),
+                'original' => $relative, 'site' => true,
+            ];
+        }
+        return $items;
     }
 
     /** Validate that a filename belongs to the generated media namespace created by uploads. */

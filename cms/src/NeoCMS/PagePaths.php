@@ -140,6 +140,17 @@ final class PagePaths
      */
     public function refExists(string $pagePath, string $ref, string $basePath = ''): ?bool
     {
+        $file = $this->refFile($pagePath, $ref, $basePath);
+        return is_string($file) ? true : $file;
+    }
+
+    /**
+     * The real path of the file a page's local reference points at.
+     *
+     * @return string|false|null the path; false when it is missing or outside the site; null for references that are not checked.
+     */
+    public function refFile(string $pagePath, string $ref, string $basePath = ''): string|false|null
+    {
         $ref = trim($ref);
         if ($ref === '' || preg_match('#^([a-z][a-z0-9+.-]*:|//|\#)#i', $ref)) {
             return null;
@@ -158,6 +169,6 @@ final class PagePaths
             $candidate = dirname($pagePath) . DIRECTORY_SEPARATOR . $ref;
         }
         $real = realpath($candidate);
-        return $real !== false && str_starts_with($real, $this->documentRoot) && is_file($real);
+        return $real !== false && str_starts_with($real, $this->documentRoot) && is_file($real) ? $real : false;
     }
 }

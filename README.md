@@ -252,6 +252,10 @@ default link text. Every file is limited by `uploads.maxFileBytes` (10 MiB by de
 video player, or an audio player at the cursor. Documents are served as downloads. `uploads/.htaccess` denies executable and markup
 extensions; for Nginx use the rule shown under Web Server Security.
 
+Images and other media that your pages already use (for example `images/room.jpg` on a scanned site) are listed too, from
+where they are. You can insert them anywhere; describing and deleting are limited to uploaded files so the library cannot
+break the live site.
+
 ### Site Scan
 
 Administrators can open **Tools > Site scan** to analyse the whole site: page and folder counts, pages that can be made
