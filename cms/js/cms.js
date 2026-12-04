@@ -504,6 +504,10 @@
                 const name = $('<td class="page-cell">').append(docIcon());
                 $('<button type="button" class="page-open">').text(page.name).appendTo(name);
                 if (page.draft) $('<span class="badge-draft">').text(page.pending ? 'New - unpublished' : 'Draft').appendTo(name);
+                // In the name cell, not the administrator-only actions column, so editors can discard their drafts too.
+                if (page.draft && !page.pending && permissions.draft) {
+                    $('<button type="button" class="danger-text">').text('Discard draft').on('click', function (event) { event.stopPropagation(); discardDraft(page.url); }).appendTo(name);
+                }
                 if (page.locked) $('<span class="badge-draft badge-locked">').text('Locked').appendTo(name);
                 row.append(name, $('<td class="page-title">').text(page.title), $('<td class="page-date">').text(formatDate(page.modified)));
                 const actions = $('<td class="row-actions manage-col">').toggle(permissions.manage).appendTo(row);
@@ -709,6 +713,15 @@
         if (!window.confirm('Discard this unpublished page and its draft? This cannot be undone.')) return;
         try {
             showMessage((await api('discardNewPage', {uri: uri}, 'POST')).message, 'success');
+            openPages();
+        } catch (error) { showMessage(error.message, 'error'); }
+    }
+
+    async function discardDraft(uri) {
+        if (!window.confirm('Discard the saved draft of ' + uri + '? The live page is not changed. This cannot be undone.')) return;
+        try {
+            showMessage((await api('discardDraft', {uri: uri}, 'POST')).message, 'success');
+            if (uri === currentUri()) { draftSaved = false; updateUrl(); }
             openPages();
         } catch (error) { showMessage(error.message, 'error'); }
     }

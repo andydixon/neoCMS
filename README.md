@@ -282,7 +282,8 @@ it is a read-only report to help find media that is safe to delete.
 
 ### Drafts and Revisions
 
-Drafts do not alter public HTML. When opening a page with a saved draft, NeoCMS offers to load it. Publishing creates a
+Drafts do not alter public HTML. When opening a page with a saved draft, NeoCMS offers to load it. To throw a draft
+away, use **Discard draft** beside its badge in the Pages list; the live page is not changed. Publishing creates a
 revision of the previous public file first. Deleting a page also retains its last revision, and **Dashboard > Deleted pages**
 lists pages whose newest revision is "Before delete" and whose file is gone, with a **Recover** button that recreates the page
 from that snapshot. Revisions are pruned by the configured retention limits.

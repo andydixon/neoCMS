@@ -205,6 +205,12 @@ try {
     assertTrue($draft['exists'] && str_contains($draft['content'], 'Draft'), 'Draft was not saved');
     assertTrue(str_contains((string) file_get_contents($root . '/index.html'), 'Original'), 'Draft changed the public page');
 
+    // Discarding a draft removes only the draft; a second discard, or one for an unpublished page, is refused.
+    $request('discardDraft', ['uri' => '/index.html'], 'POST');
+    assertTrue(!$request('getDraft', ['uri' => '/index.html'])['exists'] && str_contains((string) file_get_contents($root . '/index.html'), 'Original'), 'Discarding a draft was wrong');
+    assertRejected(fn() => $request('discardDraft', ['uri' => '/index.html'], 'POST'), 'A missing draft was discarded');
+    $request('saveDraft', ['uri' => '/index.html', 'content' => $draftContent], 'POST');
+
     // Publication must replace public HTML, clear its draft, and retain a revision.
     $published = str_replace('Original', 'Published', $page);
     $request('save', ['uri' => '/index.html', 'content' => $published], 'POST');
@@ -564,6 +570,7 @@ try {
     assertTrue((array_column($pages, 'locked', 'url'))['/index.html'] === true, 'Locked page was not reported as locked');
     $err($as('ed1', 'saveDraft', ['uri' => '/index.html', 'content' => '<main class="cms-content">x</main>']), 'Editor saved a draft on a locked page');
     $ok($as('tester', 'saveDraft', ['uri' => '/index.html', 'content' => '<main class="cms-content">x</main>']), 'Administrator was blocked by their own lock');
+    $err($as('ed1', 'discardDraft', ['uri' => '/index.html']), 'Editor discarded a draft on a locked page');
     $ok($as('tester', 'lockPage', ['uri' => '/index.html', 'value' => '0']), 'Admin could not unlock a page');
     $ok($as('ed1', 'saveDraft', ['uri' => '/index.html', 'content' => '<main class="cms-content">x</main>']), 'Editor still blocked after unlock');
 
