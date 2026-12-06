@@ -100,6 +100,7 @@
 
         /* Administrator-only content stays hidden until cms.js confirms the role. */
         html:not(.neo-can-manage) [data-neo-manage] { display: none !important; }
+        html:not(.neo-data-in-webroot) [data-neo-data-note] { display: none !important; }
 
         footer { margin-top: 40px; text-align: center; font-size: 13px; color: var(--neo-muted); }
 
@@ -252,8 +253,8 @@
         </button>
     </div>
 
-    <!-- Live-site security note for administrators. -->
-    <aside class="callout" data-neo-manage>
+    <!-- Live-site security note for administrators, shown only while the data folder is inside the web root. -->
+    <aside class="callout" data-neo-manage data-neo-data-note>
         <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
         <p><strong>Before going live:</strong> CMS accounts, drafts and revisions are stored in the data folder. On a live site, set <code>dataDirectory</code> in <code>config.local.php</code> to an absolute path outside the web root. The Dashboard shows a recommendation until you do.</p>
     </aside>

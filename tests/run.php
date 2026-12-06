@@ -235,6 +235,8 @@ try {
     assertTrue(!is_file($root . '/renamed.html'), 'Page delete failed');
     assertTrue(!isset((new NeoCMS\FileStore($data))->read('pagelocks')['/renamed.html']), 'Deleting a page left a stale lock entry');
     assertTrue(in_array('/renamed.html', array_column($request('dashboard')['deleted'], 'uri'), true), 'Deleted page was not listed on the dashboard');
+    // The fixture keeps its data outside the site, so the go-live note must not be shown.
+    assertTrue($request('dashboard')['dataInWebRoot'] === false, 'Data outside the web root was reported as inside it');
     $deletedRevisions = $request('revisions', ['uri' => '/renamed.html']);
     $request('restoreRevision', ['id' => $deletedRevisions[0]['id']], 'POST');
     assertTrue(is_file($root . '/renamed.html'), 'Deleted page revision was not restored');

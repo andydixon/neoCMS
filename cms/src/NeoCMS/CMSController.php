@@ -905,12 +905,14 @@ final class CMSController
         $notices = [];
         $dataPath = realpath($this->config['dataDirectory'] ?? (__DIR__ . '/../../data'));
         $sitePath = realpath((string) ($this->config['siteRoot'] ?? dirname(__DIR__, 3)));
-        if ($this->authentication->can('manage') && $dataPath !== false && $sitePath !== false
-            && str_starts_with(str_replace('\\', '/', $dataPath) . '/', rtrim(str_replace('\\', '/', $sitePath), '/') . '/')) {
+        $dataInWebRoot = $this->authentication->can('manage') && $dataPath !== false && $sitePath !== false
+            && str_starts_with(str_replace('\\', '/', $dataPath) . '/', rtrim(str_replace('\\', '/', $sitePath), '/') . '/');
+        if ($dataInWebRoot) {
             $notices[] = 'Account and page data is stored inside the web root (cms/data). For a live site, set dataDirectory in config.local.php to a folder outside the web root so it can never be served, even if the web server ignores the .htaccess rules.';
         }
         $this->respond([
             'notices' => $notices,
+            'dataInWebRoot' => $dataInWebRoot,
             'deleted' => $this->authentication->can('publish') ? $this->deletedPages() : [],
             'user' => $this->user(), 'role' => $this->authentication->getRole(),
             'permissions' => ['draft' => $this->authentication->can('draft'), 'publish' => $this->authentication->can('publish'), 'schedule' => $this->authentication->can('schedule'), 'manage' => $this->authentication->can('manage')],
