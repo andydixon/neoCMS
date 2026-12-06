@@ -265,12 +265,22 @@
             plugins: 'preview searchreplace autolink autosave directionality code visualblocks visualchars fullscreen image link media codesample table charmap pagebreak nonbreaking anchor insertdatetime advlist lists wordcount quickbars emoticons help',
             toolbar: 'undo redo | blocks | bold italic underline | alignleft aligncenter alignright | bullist numlist | link image media neomedia table | code preview fullscreen',
             setup: function (editor) {
+                // Keep empty spans that carry attributes, e.g. <span aria-hidden="true"></span>, and count them as content so
+                // their parent is not replaced by &nbsp;. Spans without attributes are still unwrapped (TinyMCE's default).
+                editor.on('PreInit', function () {
+                    editor.schema.getElementRule('span').removeEmpty = false;
+                    editor.schema.getNonEmptyElements().span = {};
+                });
                 editor.ui.registry.addButton('neomedia', {
                     text: 'Media library', icon: 'gallery', tooltip: 'Insert an uploaded image, document, video or audio file',
                     onAction: function () { openMedia(function (item) { editor.insertContent(mediaHtml(item)); }); }
                 });
             },
             toolbar_mode: 'wrap',
+            // TinyMCE drops <svg> unless listed here; it then cleans the SVG's children with DOMPurify's SVG profile
+            // (no script, foreignObject, use or on* handlers). Only these attributes are kept on <svg> itself
+            // (plus aria-*); names are lower-case because DOMPurify compares them lower-cased.
+            extended_valid_elements: 'svg[id|class|style|role|focusable|xmlns|viewbox|preserveaspectratio|width|height|x|y|transform|fill|stroke|stroke-width|stroke-linecap|stroke-linejoin]',
             // jQuery UI centred the dialogue while it held only the small textarea; TinyMCE has since made it much
             // taller, so centre it again now its real height is known.
             init_instance_callback: function () {
@@ -340,7 +350,8 @@
     function applyEditorContent() {
         const editor = tinymce.get('editor');
         if (!(editor && currentElement)) return false;
-        currentElement.html(editor.getContent());
+        // Leave an untouched region exactly as loaded rather than TinyMCE's re-serialisation of it.
+        if (editor.isDirty()) currentElement.html(editor.getContent());
         return true;
     }
 

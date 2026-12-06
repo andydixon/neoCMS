@@ -204,6 +204,10 @@ try {
     $draft = $request('getDraft', ['uri' => '/index.html']);
     assertTrue($draft['exists'] && str_contains($draft['content'], 'Draft'), 'Draft was not saved');
     assertTrue(str_contains((string) file_get_contents($root . '/index.html'), 'Original'), 'Draft changed the public page');
+    // The server stores editor HTML verbatim: inline SVG and meaningful empty elements must not be re-serialised.
+    $svgDraft = str_replace('Original', '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg><span aria-hidden="true"></span>', $page);
+    $request('saveDraft', ['uri' => '/index.html', 'content' => $svgDraft], 'POST');
+    assertTrue($request('getDraft', ['uri' => '/index.html'])['content'] === $svgDraft, 'Saving a draft altered inline SVG');
 
     // Discarding a draft removes only the draft; a second discard, or one for an unpublished page, is refused.
     $request('discardDraft', ['uri' => '/index.html'], 'POST');
