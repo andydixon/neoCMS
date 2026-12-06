@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<!--
+    Checks that the CMS's TinyMCE settings keep inline SVG and attributed empty spans while removing scripts and handlers.
+    Run headless: chrome --headless --allow-file-access-from-files --virtual-time-budget=10000 --dump-dom tests/editor-svg.html
+    The result appears in <pre id="result">. Keep the two schema settings below in step with initialiseEditor() in cms/js/cms.js.
+-->
+<html lang="en">
+<head><meta charset="utf-8"><title>Editor SVG test</title><script src="../cms/tinymce/tinymce.min.js"></script></head>
+<body>
+<textarea id="editor"></textarea>
+<pre id="result">PENDING</pre>
+<script>
+const sample = '<div class="hero-art"><svg class="thistle-art thistle-draw" viewBox="0 0 100 100" aria-hidden="true" onload="alert(1)">'
+    + '<g transform="translate(1 1)"><path pathLength="1" class="d2" d="M0 0L10 10" stroke="#000" stroke-width="2" fill="none"/>'
+    + '<circle cx="5" cy="5" r="2"/><ellipse cx="5" cy="5" rx="2" ry="1"/><rect x="1" y="1" width="2" height="2"/>'
+    + '<line x1="0" y1="0" x2="1" y2="1"/><polyline points="0,0 1,1"/><polygon points="0,0 1,1 1,0"/></g>'
+    + '<defs><title>t</title></defs><script>alert(2)<\/script><foreignObject><p>x</p></foreignObject>'
+    + '<a href="javascript:alert(3)"><path d="M1 1"/></a><path d="M2 2" onclick="alert(4)"/></svg></div>'
+    + '<p><a class="btn" href="/x" onclick="alert(5)">Go <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
+    + '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a> <span class="more">More <svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></span></p>'
+    + '<button class="carousel-pause" type="button"><span aria-hidden="true"></span></button><p>a<span></span>b</p><script>alert(6)<\/script>';
+
+// Like openEditor(): the region's HTML is in the textarea before TinyMCE starts.
+document.getElementById('editor').value = sample;
+tinymce.init({
+    selector: '#editor', license_key: 'gpl', convert_urls: false,
+    // Same as cms/js/cms.js:
+    extended_valid_elements: 'svg[id|class|style|role|focusable|xmlns|viewbox|preserveaspectratio|width|height|x|y|transform|fill|stroke|stroke-width|stroke-linecap|stroke-linejoin]',
+    setup: function (editor) {
+        editor.on('PreInit', function () {
+            editor.schema.getElementRule('span').removeEmpty = false;
+            editor.schema.getNonEmptyElements().span = {};
+        });
+    },
+    init_instance_callback: function (editor) {
+        const html = editor.getContent();
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const failures = [];
+        const check = (ok, name) => { if (!ok) failures.push(name); };
+        ['svg.thistle-art[viewBox]', 'path[pathLength="1"].d2', 'g[transform]', 'circle', 'ellipse', 'rect', 'line', 'polyline', 'polygon', 'defs title',
+            'a.btn svg.icon[focusable="false"][aria-hidden="true"] path[d="m12 5 7 7-7 7"]', 'span.more svg.icon',
+            'button.carousel-pause span[aria-hidden="true"]'].forEach(sel => check(doc.querySelector(sel), 'kept ' + sel));
+        check(!/<script|foreignobject|onclick|onload|javascript:/i.test(html), 'removed script/foreignObject/handlers/javascript:');
+        check(html.includes('<p>ab</p>'), 'bare empty span removed');
+        check(!editor.isDirty(), 'unedited content is not dirty');
+        // TinyMCE records its first undo level after this callback; edit once it has, as a user would.
+        setTimeout(function () {
+            editor.undoManager.transact(function () { editor.setContent(html + '<p>x</p>'); }); // as the Source code dialog edits
+            check(editor.isDirty(), 'an edit marks the content dirty');
+            document.getElementById('result').textContent = (failures.length ? 'FAIL: ' + failures.join('; ') : 'PASS') + '\n' + html;
+        }, 100);
+    }
+});
+</script>
+</body>
+</html>
