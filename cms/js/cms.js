@@ -18,6 +18,8 @@
 
     // Permissions are replaced by the authoritative dashboard response after initialisation.
     let permissions = {draft: true, publish: false, schedule: false, manage: false};
+    /** Whether the dashboard reported the data folder inside the web root (shows the welcome guide's go-live note). */
+    let dataInWebRoot = false;
 
     // Remember offered drafts so an iframe rewrite does not prompt for the same draft twice.
     const loadedDrafts = new Set();
@@ -242,6 +244,7 @@
     function applyWelcomePermissions() {
         if (iframeDoc && currentUri().startsWith('/cms/')) {
             iframeDoc.documentElement.classList.toggle('neo-can-manage', !!permissions.manage);
+            iframeDoc.documentElement.classList.toggle('neo-data-in-webroot', dataInWebRoot);
         }
     }
 
@@ -1517,6 +1520,7 @@
         try {
             const dashboard = await api('dashboard');
             permissions = dashboard.permissions;
+            dataInWebRoot = !!dashboard.dataInWebRoot;
             $('.publish-only').toggle(permissions.publish);
             $('.manage-only').toggle(permissions.manage);
             applyWelcomePermissions();
